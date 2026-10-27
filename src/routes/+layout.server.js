@@ -20,6 +20,7 @@ export async function load({ locals, url }) {
 	return {
 		...buildClerkProps(auth),
 		userId,
-		user
+		user,
+		publishableKey: process.env.PUBLIC_CLERK_PUBLISHABLE_KEY ?? ''
 	};
 }
