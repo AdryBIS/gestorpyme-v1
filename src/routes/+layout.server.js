@@ -1,5 +1,10 @@
 import { redirect } from '@sveltejs/kit';
-import { buildClerkProps, clerkClient } from 'svelte-clerk/server';
+import { createClerkClient } from '@clerk/backend';
+import { buildClerkProps } from 'svelte-clerk/server';
+
+const clerk = createClerkClient({
+	secretKey: process.env.CLERK_SECRET_KEY
+});
 
 export async function load({ locals, url }) {
 	const auth = locals.auth();
@@ -13,8 +18,12 @@ export async function load({ locals, url }) {
 
 	let user = null;
 	if (userId) {
-		const clerkUser = await clerkClient.users.getUser(userId);
-		user = JSON.parse(JSON.stringify(clerkUser));
+		try {
+			const clerkUser = await clerk.users.getUser(userId);
+			user = JSON.parse(JSON.stringify(clerkUser));
+		} catch (err) {
+			console.error('[clerk] Error al obtener usuario:', err?.message ?? err);
+		}
 	}
 
 	return {
