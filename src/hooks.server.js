@@ -1,6 +1,8 @@
 import { sequence } from '@sveltejs/kit/hooks';
 import { redirect } from '@sveltejs/kit';
 import { withClerkHandler } from 'svelte-clerk/server';
+import { env as publicEnv } from '$env/dynamic/public';
+import { env as privateEnv } from '$env/dynamic/private';
 
 /** Rutas públicas que no requieren sesión */
 const PUBLIC_PATHS = ['/sign-in'];
@@ -24,4 +26,10 @@ const protectPrivateRoutes = async ({ event, resolve }) => {
 	return resolve(event);
 };
 
-export const handle = sequence(withClerkHandler(), protectPrivateRoutes);
+export const handle = sequence(
+	withClerkHandler({
+		publishableKey: publicEnv.PUBLIC_CLERK_PUBLISHABLE_KEY,
+		secretKey: privateEnv.CLERK_SECRET_KEY
+	}),
+	protectPrivateRoutes
+);

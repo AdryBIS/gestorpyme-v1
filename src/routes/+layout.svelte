@@ -2,9 +2,11 @@
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { page } from '$app/state';
+	import { env } from '$env/dynamic/public';
 	import { ClerkProvider, SignOutButton } from 'svelte-clerk';
 
 	let { children, data } = $props();
+	const publishableKey = env.PUBLIC_CLERK_PUBLISHABLE_KEY;
 
 	const navItems = [
 		{ href: '/dashboard', label: 'Dashboard' },
@@ -29,7 +31,7 @@
 	<title>GestorPyme</title>
 </svelte:head>
 
-<ClerkProvider>
+<ClerkProvider {publishableKey}>
 	{#if isSignIn}
 		{@render children()}
 	{:else}
