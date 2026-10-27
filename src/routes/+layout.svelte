@@ -1,0 +1,104 @@
+<script>
+	import './layout.css';
+	import favicon from '#lib/assets/favicon.svg';
+	import { page } from '$app/state';
+	import { ClerkProvider, SignOutButton } from 'svelte-clerk';
+
+	let { children, data } = $props();
+
+	const navItems = [
+		{ href: '/dashboard', label: 'Dashboard' },
+		{ href: '/clientes', label: 'Clientes' },
+		{ href: '/cotizaciones', label: 'Cotizaciones' },
+		{ href: '/cobranza', label: 'Cobranza' }
+	];
+
+	const isSignIn = $derived(page.url.pathname.startsWith('/sign-in'));
+	const displayName = $derived(
+		data.user?.fullName ||
+			[data.user?.firstName, data.user?.lastName].filter(Boolean).join(' ') ||
+			data.user?.primaryEmailAddress?.emailAddress ||
+			data.user?.emailAddresses?.[0]?.emailAddress ||
+			'Usuario'
+	);
+	const photoUrl = $derived(data.user?.imageUrl || '');
+</script>
+
+<svelte:head>
+	<link rel="icon" href={favicon} />
+	<title>GestorPyme</title>
+</svelte:head>
+
+<ClerkProvider>
+	{#if isSignIn}
+		{@render children()}
+	{:else}
+		<div class="flex min-h-screen bg-slate-100 text-slate-900">
+			<aside class="flex w-60 flex-col border-r border-slate-200 bg-slate-900 text-slate-100">
+				<div class="border-b border-slate-700 px-5 py-6">
+					<p class="text-lg font-semibold tracking-tight">GestorPyme</p>
+					<p class="text-xs text-slate-400">Gestión para PyMEs</p>
+				</div>
+				<nav class="flex flex-1 flex-col gap-1 p-3">
+					{#each navItems as item}
+						<a
+							href={item.href}
+							class="rounded-md px-3 py-2 text-sm transition {page.url.pathname.startsWith(
+								item.href
+							)
+								? 'bg-slate-700 text-white'
+								: 'text-slate-300 hover:bg-slate-800 hover:text-white'}"
+						>
+							{item.label}
+						</a>
+					{/each}
+				</nav>
+			</aside>
+
+			<div class="flex min-w-0 flex-1 flex-col">
+				<header
+					class="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3"
+				>
+					<div class="flex items-center gap-3">
+						{#if photoUrl}
+							<img
+								src={photoUrl}
+								alt="Foto de {displayName}"
+								class="h-9 w-9 rounded-full object-cover"
+							/>
+						{:else}
+							<div
+								class="flex h-9 w-9 items-center justify-center rounded-full bg-slate-200 text-sm font-medium text-slate-600"
+							>
+								{displayName.slice(0, 1).toUpperCase()}
+							</div>
+						{/if}
+						<div>
+							<p class="text-sm font-medium">{displayName}</p>
+							<p class="text-xs text-slate-500">Sesión activa</p>
+						</div>
+					</div>
+
+					<SignOutButton
+						redirectUrl="/sign-in"
+						asChild={true}
+					>
+						{#snippet children({ signOut })}
+							<button
+								type="button"
+								onclick={signOut}
+								class="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+							>
+								Cerrar sesión
+							</button>
+						{/snippet}
+					</SignOutButton>
+				</header>
+
+				<main class="flex-1 p-6">
+					{@render children()}
+				</main>
+			</div>
+		</div>
+	{/if}
+</ClerkProvider>
