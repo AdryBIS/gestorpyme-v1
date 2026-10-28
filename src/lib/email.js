@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { adjuntoLogoInline } from '#lib/emailLogo.js';
 
 /**
  * Mensaje seguro para UI / historial (sin detalles técnicos).
@@ -8,6 +9,7 @@ export const MSG_ERROR_CORREO = 'Error al enviar correo';
 /**
  * Envía un correo transaccional con Resend.
  * Lee process.env (dotenv en local / Environment en Render).
+ * Incrusta el logo de marca como imagen inline (CID) cuando existe en disco.
  *
  * @param {{ to: string, subject: string, html: string }} opts
  * @returns {Promise<{ ok: true, id: string } | { ok: false, error: string }>}
@@ -23,12 +25,20 @@ export async function sendEmail({ to, subject, html }) {
 
 	try {
 		const resend = new Resend(apiKey);
-		const { data, error } = await resend.emails.send({
+		const logoAdjunto = adjuntoLogoInline();
+		/** @type {Record<string, unknown>} */
+		const payload = {
 			from,
 			to: [to],
 			subject,
 			html
-		});
+		};
+
+		if (logoAdjunto) {
+			payload.attachments = [logoAdjunto];
+		}
+
+		const { data, error } = await resend.emails.send(/** @type {any} */ (payload));
 
 		if (error) {
 			console.error('[Resend] Error al enviar:', error);

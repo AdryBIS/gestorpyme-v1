@@ -1,4 +1,5 @@
-﻿import { datosDespacho, logoUrlPublica } from '#lib/despacho.js';
+﻿import { datosDespacho } from '#lib/despacho.js';
+import { logoSrcParaEmail } from '#lib/emailLogo.js';
 
 /** @param {number} n */
 function formatMXN(n) {
@@ -41,13 +42,13 @@ const BRAND = {
  */
 function layoutMarca({ title, accent = 'red', bodyHtml, footerNote }) {
 	const despacho = datosDespacho();
-	const logo = logoUrlPublica(despacho);
+	const logoSrc = logoSrcParaEmail();
 	const accentColor = accent === 'cyan' ? BRAND.cyanDark : BRAND.red;
 	const nombre = esc(despacho.nombre);
 	const contacto = despacho.contactoEmail ? esc(despacho.contactoEmail) : '';
 
-	const logoBlock = logo
-		? `<img src="${esc(logo)}" alt="${nombre}" width="56" height="56" style="display:block;width:56px;height:56px;border-radius:8px;object-fit:cover;border:1px solid rgba(225,29,46,0.55);" />`
+	const logoBlock = logoSrc
+		? `<img src="${esc(logoSrc)}" alt="${nombre}" width="56" height="56" style="display:block;width:56px;height:56px;border-radius:8px;object-fit:cover;border:1px solid rgba(225,29,46,0.55);" />`
 		: `<div style="width:56px;height:56px;border-radius:8px;background:${BRAND.red};color:${BRAND.white};font-family:Arial,sans-serif;font-size:18px;font-weight:bold;line-height:56px;text-align:center;">NM</div>`;
 
 	return `<!DOCTYPE html>
