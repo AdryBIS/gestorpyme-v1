@@ -10,6 +10,15 @@
 	let fechaDesde = $state('');
 	let fechaHasta = $state('');
 	let mostrarClientes = $state(false);
+	let mostrarEstados = $state(false);
+
+	const etiquetaEstados = $derived(
+		filtroEstados.length === 0
+			? 'Todos los estados'
+			: filtroEstados.length === 1
+				? filtroEstados[0]
+				: `${filtroEstados.length} estados`
+	);
 
 	const clientesFiltrados = $derived.by(() => {
 		const q = busquedaCliente.trim().toLowerCase();
@@ -81,11 +90,24 @@
 
 	function limpiarFiltros() {
 		filtroEstados = [];
+		mostrarEstados = false;
 		limpiarCliente();
 		fechaDesde = '';
 		fechaHasta = '';
 	}
+
+	function limpiarEstados() {
+		filtroEstados = [];
+	}
 </script>
+
+<svelte:window
+	onclick={(e) => {
+		const t = /** @type {HTMLElement | null} */ (e.target);
+		if (!t?.closest?.('.filtro-estados')) mostrarEstados = false;
+		if (!t?.closest?.('.filtro-cliente')) mostrarClientes = false;
+	}}
+/>
 
 <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 	<div>
@@ -101,30 +123,62 @@
 </div>
 
 <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end">
-	<div class="min-w-[14rem]">
-		<p class="mb-1 text-xs font-medium text-slate-500">Estado (varios)</p>
-		<div class="flex flex-wrap gap-1.5 rounded-md border border-slate-300 bg-white p-2">
-			{#each ESTADOS as estado}
-				<label
-					class="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-xs {filtroEstados.includes(
-						estado
-					)
-						? BADGE_ESTADO[estado]
-						: 'bg-slate-50 text-slate-600 hover:bg-slate-100'}"
-				>
-					<input
-						type="checkbox"
-						class="sr-only"
-						checked={filtroEstados.includes(estado)}
-						onchange={() => toggleEstado(estado)}
-					/>
-					{estado}
-				</label>
-			{/each}
-		</div>
+	<div class="filtro-estados relative min-w-[14rem]">
+		<p class="mb-1 text-xs font-medium text-slate-500">Estado</p>
+		<button
+			type="button"
+			class="flex w-full items-center justify-between gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-left text-sm outline-none hover:bg-slate-50 focus:border-slate-500"
+			aria-expanded={mostrarEstados}
+			onclick={(e) => {
+				e.stopPropagation();
+				mostrarEstados = !mostrarEstados;
+				mostrarClientes = false;
+			}}
+		>
+			<span class="truncate {filtroEstados.length ? 'text-slate-900' : 'text-slate-500'}">
+				{etiquetaEstados}
+			</span>
+			<span class="shrink-0 text-slate-400">{mostrarEstados ? '▴' : '▾'}</span>
+		</button>
+		{#if mostrarEstados}
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
+			<div
+				class="absolute z-30 mt-1 w-full min-w-[12rem] rounded-md border border-slate-200 bg-white py-1 shadow-lg"
+				onmousedown={(e) => e.preventDefault()}
+			>
+				{#each ESTADOS as estado}
+					<label
+						class="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50"
+					>
+						<input
+							type="checkbox"
+							class="h-4 w-4 rounded border-slate-300"
+							checked={filtroEstados.includes(estado)}
+							onchange={() => toggleEstado(estado)}
+						/>
+						<span
+							class="rounded-full px-2 py-0.5 text-xs font-medium {filtroEstados.includes(estado)
+								? BADGE_ESTADO[estado]
+								: 'bg-slate-100 text-slate-600'}"
+						>
+							{estado}
+						</span>
+					</label>
+				{/each}
+				{#if filtroEstados.length}
+					<button
+						type="button"
+						onclick={limpiarEstados}
+						class="w-full border-t border-slate-100 px-3 py-2 text-left text-xs text-slate-500 hover:bg-slate-50"
+					>
+						Quitar filtro de estado
+					</button>
+				{/if}
+			</div>
+		{/if}
 	</div>
 
-	<div class="relative min-w-[14rem]">
+	<div class="filtro-cliente relative min-w-[14rem]">
 		<label class="mb-1 block text-xs font-medium text-slate-500" for="busquedaCliente">Cliente</label>
 		<div class="flex gap-1">
 			<input
