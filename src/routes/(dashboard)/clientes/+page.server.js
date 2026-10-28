@@ -1,6 +1,9 @@
 import { fail } from '@sveltejs/kit';
 import prisma from '#lib/prisma.js';
-import { eliminarClienteDefinitivo } from '#lib/clientes/eliminar.js';
+import {
+	eliminarClienteDefinitivo,
+	eliminarClientesDefinitivo
+} from '#lib/clientes/eliminar.js';
 import { clienteSchema, parseClienteForm, zodErrorsToObject } from '#lib/validations/cliente.js';
 
 /**
@@ -213,6 +216,27 @@ export const actions = {
 			action: 'eliminar',
 			success: true,
 			flash: `Cliente "${result.nombre}" eliminado definitivamente`
+		};
+	},
+
+	eliminarVarios: async ({ request }) => {
+		const formData = await request.formData();
+		const ids = formData.getAll('ids').map((v) => String(v));
+
+		const result = await eliminarClientesDefinitivo(ids);
+		if (!result.ok) {
+			return fail(400, { action: 'eliminarVarios', error: result.error });
+		}
+
+		const cot =
+			result.cotizaciones > 0
+				? ` (${result.cotizaciones} cotización(es) relacionadas)`
+				: '';
+
+		return {
+			action: 'eliminarVarios',
+			success: true,
+			flash: `${result.eliminados} cliente(s) eliminado(s)${cot}`
 		};
 	}
 };

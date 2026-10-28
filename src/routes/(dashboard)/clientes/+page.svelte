@@ -15,6 +15,9 @@
 	/** @type {Record<string, string>} */
 	let modalValues = $state({});
 	let flash = $state('');
+	/** @type {Set<string>} */
+	let seleccionados = $state(new Set());
+	let eliminandoLote = $state(false);
 
 	const filtro = $derived(data.filtro ?? 'activos');
 
@@ -39,16 +42,29 @@
 		return clientesFiltrados.slice(start, start + POR_PAGINA);
 	});
 
+	const idsPagina = $derived(clientesPagina.map((c) => c.id));
+	const todosPaginaSeleccionados = $derived(
+		idsPagina.length > 0 && idsPagina.every((id) => seleccionados.has(id))
+	);
+	const cotizacionesSeleccionadas = $derived.by(() => {
+		const mapa = new Map((data.clientes ?? []).map((c) => [c.id, c.numCotizaciones ?? 0]));
+		let total = 0;
+		for (const id of seleccionados) total += mapa.get(id) ?? 0;
+		return total;
+	});
+
 	$effect(() => {
 		busqueda;
 		filtro;
 		pagina = 1;
+		seleccionados = new Set();
 	});
 
 	$effect(() => {
 		if (form?.success && form.flash) {
 			flash = form.flash;
 			showModal = false;
+			seleccionados = new Set();
 			invalidate('app:clientes');
 			const t = setTimeout(() => {
 				flash = '';
@@ -117,6 +133,32 @@
 		return () => clearTimeout(t);
 	}
 
+	/** @param {string} id */
+	function toggleUno(id) {
+		const next = new Set(seleccionados);
+		if (next.has(id)) next.delete(id);
+		else next.add(id);
+		seleccionados = next;
+	}
+
+	function togglePagina() {
+		const next = new Set(seleccionados);
+		if (todosPaginaSeleccionados) {
+			for (const id of idsPagina) next.delete(id);
+		} else {
+			for (const id of idsPagina) next.add(id);
+		}
+		seleccionados = next;
+	}
+
+	function seleccionarFiltrados() {
+		seleccionados = new Set(clientesFiltrados.map((c) => c.id));
+	}
+
+	function limpiarSeleccion() {
+		seleccionados = new Set();
+	}
+
 	/** @param {(typeof data.clientes)[number]} cliente */
 	function confirmarEliminar(event, cliente) {
 		const n = cliente.numCotizaciones ?? 0;
@@ -125,6 +167,24 @@
 		if (
 			!confirm(
 				`¿Eliminar definitivamente a "${cliente.nombre}"? Esta acción no se puede deshacer.${extra}`
+			)
+		) {
+			event.preventDefault();
+		}
+	}
+
+	function confirmarEliminarVarios(event) {
+		const n = seleccionados.size;
+		if (n === 0) {
+			event.preventDefault();
+			return;
+		}
+		const cot = cotizacionesSeleccionadas;
+		const extra =
+			cot > 0 ? ` También se borrarán ${cot} cotización(es) y sus pagos.` : '';
+		if (
+			!confirm(
+				`¿Eliminar definitivamente ${n} cliente(s)? Esta acción no se puede deshacer.${extra}`
 			)
 		) {
 			event.preventDefault();
@@ -139,13 +199,7 @@
 			Administra tu cartera. Puedes desactivar o eliminar clientes de forma definitiva.
 		</p>
 	</div>
-	<button
-		type="button"
-		onclick={abrirCrear}
-		class="btn-brand"
-	>
-		+ Nuevo cliente
-	</button>
+	<button type="button" onclick={abrirCrear} class="btn-brand">+ Nuevo cliente</button>
 </div>
 
 {#if flash}
@@ -187,11 +241,75 @@
 	</select>
 </div>
 
+{#if seleccionados.size > 0}
+	<div
+		class="mb-4 flex flex-col gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+	>
+		<p class="text-sm text-red-900">
+			<strong>{seleccionados.size}</strong> seleccionado(s)
+			{#if cotizacionesSeleccionadas > 0}
+				· {cotizacionesSeleccionadas} cotización(es) relacionadas
+			{/if}
+		</p>
+		<div class="flex flex-wrap gap-2">
+			{#if seleccionados.size < clientesFiltrados.length}
+				<button
+					type="button"
+					onclick={seleccionarFiltrados}
+					class="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
+				>
+					Seleccionar todos los filtrados ({clientesFiltrados.length})
+				</button>
+			{/if}
+			<button
+				type="button"
+				onclick={limpiarSeleccion}
+				class="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
+			>
+				Limpiar
+			</button>
+			<form
+				method="POST"
+				action="?/eliminarVarios"
+				onsubmit={confirmarEliminarVarios}
+				use:enhance={() => {
+					eliminandoLote = true;
+					return async ({ update }) => {
+						await update();
+						eliminandoLote = false;
+					};
+				}}
+			>
+				{#each [...seleccionados] as id (id)}
+					<input type="hidden" name="ids" value={id} />
+				{/each}
+				<button
+					type="submit"
+					disabled={eliminandoLote}
+					class="rounded border border-red-400 bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-60"
+				>
+					{eliminandoLote ? 'Eliminando…' : `Eliminar seleccionados (${seleccionados.size})`}
+				</button>
+			</form>
+		</div>
+	</div>
+{/if}
+
 <div class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
 	<div class="overflow-x-auto">
 		<table class="min-w-full divide-y divide-slate-200 text-sm">
 			<thead class="bg-slate-50 text-left text-xs font-semibold tracking-wide text-slate-600 uppercase">
 				<tr>
+					<th class="w-10 px-3 py-3">
+						<input
+							type="checkbox"
+							checked={todosPaginaSeleccionados}
+							indeterminate={seleccionados.size > 0 && !todosPaginaSeleccionados && idsPagina.some((id) => seleccionados.has(id))}
+							onchange={togglePagina}
+							aria-label="Seleccionar página"
+							class="h-4 w-4 rounded border-slate-300"
+						/>
+					</th>
 					<th class="px-4 py-3">Nombre</th>
 					<th class="px-4 py-3">Empresa</th>
 					<th class="px-4 py-3">RFC</th>
@@ -203,18 +321,37 @@
 			</thead>
 			<tbody class="divide-y divide-slate-100">
 				{#each clientesPagina as cliente (cliente.id)}
-					<tr class="hover:bg-slate-50 {!cliente.activo ? 'bg-slate-50/80' : ''}">
+					<tr
+						class="hover:bg-slate-50 {!cliente.activo ? 'bg-slate-50/80' : ''} {seleccionados.has(
+							cliente.id
+						)
+							? 'bg-red-50/60'
+							: ''}"
+					>
+						<td class="px-3 py-3">
+							<input
+								type="checkbox"
+								checked={seleccionados.has(cliente.id)}
+								onchange={() => toggleUno(cliente.id)}
+								aria-label="Seleccionar {cliente.nombre}"
+								class="h-4 w-4 rounded border-slate-300"
+							/>
+						</td>
 						<td class="px-4 py-3 font-medium text-slate-900">{cliente.nombre}</td>
 						<td class="px-4 py-3 text-slate-600">{cliente.empresa || '—'}</td>
 						<td class="px-4 py-3 font-mono text-xs text-slate-600">{cliente.rfc || '—'}</td>
 						<td class="px-4 py-3 text-slate-600">{cliente.correo}</td>
 						<td class="px-4 py-3">
 							{#if cliente.activo}
-								<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+								<span
+									class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800"
+								>
 									Activo
 								</span>
 							{:else}
-								<span class="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+								<span
+									class="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-700"
+								>
 									Inactivo
 								</span>
 							{/if}
@@ -266,7 +403,7 @@
 					</tr>
 				{:else}
 					<tr>
-						<td colspan="7" class="px-4 py-8 text-center text-slate-500">
+						<td colspan="8" class="px-4 py-8 text-center text-slate-500">
 							No hay clientes que coincidan con el filtro o la búsqueda.
 						</td>
 					</tr>
