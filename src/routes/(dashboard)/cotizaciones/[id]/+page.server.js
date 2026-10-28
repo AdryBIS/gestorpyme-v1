@@ -4,6 +4,7 @@ import { puedeTransicionar } from '#lib/cotizacion/estados.js';
 import { pagoSchema, zodErrorsToObject } from '#lib/validations/cotizacion.js';
 import { sendEmail } from '#lib/email.js';
 import { templateCotizacionEnviada } from '#lib/emailTemplates.js';
+import { nombreUsuarioActual, notaConAutor } from '#lib/auth/usuarioActual.js';
 
 /** @param {import('@prisma/client').Decimal | number | string | null | undefined} value */
 function toNumber(value) {
@@ -88,10 +89,11 @@ export async function load({ params, depends }) {
 }
 
 export const actions = {
-	cambiarEstado: async ({ request, params }) => {
+	cambiarEstado: async ({ request, params, locals }) => {
 		const formData = await request.formData();
 		const nuevoEstado = String(formData.get('estado') ?? '');
 		const nota = String(formData.get('nota') ?? '').trim() || null;
+		const autor = await nombreUsuarioActual(locals);
 
 		const cotizacion = await prisma.cotizacion.findUnique({
 			where: { id: params.id },
@@ -127,7 +129,8 @@ export const actions = {
 					vencimiento: cotizacion.vencimiento,
 					notas: cotizacion.notas
 				},
-				conceptos
+				conceptos,
+				contactoEmail: process.env.FROM_EMAIL || null
 			});
 
 			const { ok, error: emailError } = await sendEmail({
@@ -152,7 +155,7 @@ export const actions = {
 					cotizacionId: params.id,
 					estadoAnterior,
 					estadoNuevo: /** @type {any} */ (nuevoEstado),
-					nota: notaHistorial
+					nota: notaConAutor(notaHistorial, autor)
 				}
 			});
 		});
@@ -160,7 +163,7 @@ export const actions = {
 		return { success: true, flash: `Estado actualizado a ${nuevoEstado}` };
 	},
 
-	registrarPago: async ({ request, params }) => {
+	registrarPago: async ({ request, params, locals }) => {
 		const formData = await request.formData();
 		const values = {
 			monto: String(formData.get('monto') ?? ''),
@@ -207,6 +210,7 @@ export const actions = {
 		const saldoPendiente = Math.max(0, total - nuevoPagado);
 
 		if (nuevoPagado >= total - 0.001 && cotizacion.estado !== 'PAGADA') {
+			const autor = await nombreUsuarioActual(locals);
 			await prisma.$transaction(async (tx) => {
 				await tx.cotizacion.update({
 					where: { id: params.id },
@@ -217,7 +221,7 @@ export const actions = {
 						cotizacionId: params.id,
 						estadoAnterior: cotizacion.estado,
 						estadoNuevo: 'PAGADA',
-						nota: 'Marcada como pagada al completar la suma de pagos'
+						nota: notaConAutor('Marcada como pagada al completar la suma de pagos', autor)
 					}
 				});
 			});

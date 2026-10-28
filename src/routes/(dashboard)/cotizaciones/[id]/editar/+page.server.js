@@ -3,6 +3,7 @@ import prisma from '#lib/prisma.js';
 import { cotizacionSchema, zodErrorsToObject } from '#lib/validations/cotizacion.js';
 import { sendEmail } from '#lib/email.js';
 import { templateCotizacionEnviada } from '#lib/emailTemplates.js';
+import { nombreUsuarioActual, notaConAutor } from '#lib/auth/usuarioActual.js';
 
 const IVA_TASA = 0.16;
 
@@ -57,7 +58,7 @@ export async function load({ params }) {
 }
 
 export const actions = {
-	guardar: async ({ request, params }) => {
+	guardar: async ({ request, params, locals }) => {
 		const existente = await prisma.cotizacion.findUnique({ where: { id: params.id } });
 		if (!existente) return fail(404, { errors: { _form: 'Cotización no encontrada' } });
 		if (existente.estado !== 'BORRADOR') {
@@ -72,6 +73,7 @@ export const actions = {
 		const fecha = String(formData.get('fecha') ?? '');
 		const vencimiento = String(formData.get('vencimiento') ?? '');
 		const notas = String(formData.get('notas') ?? '');
+		const autor = await nombreUsuarioActual(locals);
 
 		let conceptosRaw = [];
 		try {
@@ -150,7 +152,7 @@ export const actions = {
 							cotizacionId: params.id,
 							estadoAnterior: 'BORRADOR',
 							estadoNuevo: 'ENVIADA',
-							nota: 'Enviada al cliente desde edición de borrador'
+							nota: notaConAutor('Enviada al cliente desde edición de borrador', autor)
 						}
 					});
 				} else {
@@ -159,7 +161,7 @@ export const actions = {
 							cotizacionId: params.id,
 							estadoAnterior: 'BORRADOR',
 							estadoNuevo: 'BORRADOR',
-							nota: 'Borrador actualizado'
+							nota: notaConAutor('Borrador actualizado', autor)
 						}
 					});
 				}
@@ -185,7 +187,8 @@ export const actions = {
 					vencimiento: data.vencimiento || null,
 					notas: data.notas
 				},
-				conceptos: lineas
+				conceptos: lineas,
+				contactoEmail: process.env.FROM_EMAIL || null
 			});
 
 			const { ok, error: emailError } = await sendEmail({
@@ -199,9 +202,12 @@ export const actions = {
 					cotizacionId: cotizacion.id,
 					estadoAnterior: 'ENVIADA',
 					estadoNuevo: 'ENVIADA',
-					nota: ok
-						? `Correo enviado a ${cotizacion.cliente.correo}`
-						: `Error al enviar correo: ${emailError}`
+					nota: notaConAutor(
+						ok
+							? `Correo enviado a ${cotizacion.cliente.correo}`
+							: `Error al enviar correo: ${emailError}`,
+						autor
+					)
 				}
 			});
 		}

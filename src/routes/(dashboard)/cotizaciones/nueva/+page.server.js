@@ -4,6 +4,7 @@ import { siguienteNumeroCotizacion } from '#lib/cotizacion/numero.js';
 import { cotizacionSchema, zodErrorsToObject } from '#lib/validations/cotizacion.js';
 import { sendEmail } from '#lib/email.js';
 import { templateCotizacionEnviada } from '#lib/emailTemplates.js';
+import { nombreUsuarioActual, notaConAutor } from '#lib/auth/usuarioActual.js';
 
 const IVA_TASA = 0.16;
 
@@ -34,13 +35,14 @@ export async function load() {
 }
 
 export const actions = {
-	guardar: async ({ request }) => {
+	guardar: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const intent = String(formData.get('intent') ?? 'borrador');
 		const clienteId = String(formData.get('clienteId') ?? '');
 		const fecha = String(formData.get('fecha') ?? '');
 		const vencimiento = String(formData.get('vencimiento') ?? '');
 		const notas = String(formData.get('notas') ?? '');
+		const autor = await nombreUsuarioActual(locals);
 
 		let conceptosRaw = [];
 		try {
@@ -118,7 +120,10 @@ export const actions = {
 						cotizacionId: creada.id,
 						estadoAnterior: null,
 						estadoNuevo: estado,
-						nota: data.intent === 'enviar' ? 'Cotización enviada al crear' : 'Borrador creado'
+						nota: notaConAutor(
+							data.intent === 'enviar' ? 'Cotización enviada al crear' : 'Borrador creado',
+							autor
+						)
 					}
 				});
 
@@ -143,7 +148,8 @@ export const actions = {
 					vencimiento: data.vencimiento || null,
 					notas: data.notas
 				},
-				conceptos: lineas
+				conceptos: lineas,
+				contactoEmail: process.env.FROM_EMAIL || null
 			});
 
 			const { ok, error: emailError } = await sendEmail({
@@ -152,9 +158,12 @@ export const actions = {
 				html
 			});
 
-			const notaCorreo = ok
-				? `Cotización enviada · Correo enviado a ${cotizacion.cliente.correo}`
-				: `Cotización enviada · Error al enviar correo: ${emailError}`;
+			const notaCorreo = notaConAutor(
+				ok
+					? `Cotización enviada · Correo enviado a ${cotizacion.cliente.correo}`
+					: `Cotización enviada · Error al enviar correo: ${emailError}`,
+				autor
+			);
 
 			const historial = await prisma.historialCot.findFirst({
 				where: { cotizacionId: cotizacion.id },

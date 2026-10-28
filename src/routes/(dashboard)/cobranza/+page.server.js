@@ -2,6 +2,7 @@ import { fail } from '@sveltejs/kit';
 import prisma from '#lib/prisma.js';
 import { sendEmail } from '#lib/email.js';
 import { templateRecordatorioPago } from '#lib/emailTemplates.js';
+import { nombreUsuarioActual, notaConAutor } from '#lib/auth/usuarioActual.js';
 
 /** @param {import('@prisma/client').Decimal | number | string | null | undefined} value */
 function toNumber(value) {
@@ -53,9 +54,10 @@ export async function load({ depends }) {
 }
 
 export const actions = {
-	enviarRecordatorio: async ({ request }) => {
+	enviarRecordatorio: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const cotizacionId = String(formData.get('cotizacionId') ?? '');
+		const autor = await nombreUsuarioActual(locals);
 
 		const cotizacion = await prisma.cotizacion.findUnique({
 			where: { id: cotizacionId },
@@ -100,7 +102,10 @@ export const actions = {
 				cotizacionId: cotizacion.id,
 				estadoAnterior: cotizacion.estado,
 				estadoNuevo: cotizacion.estado,
-				nota: `Recordatorio de pago enviado a ${cotizacion.cliente.correo}`
+				nota: notaConAutor(
+					`Recordatorio de pago enviado a ${cotizacion.cliente.correo}`,
+					autor
+				)
 			}
 		});
 
