@@ -4,16 +4,16 @@
 export const TRANSICIONES = {
 	BORRADOR: ['ENVIADA', 'RECHAZADA'],
 	ENVIADA: ['APROBADA', 'RECHAZADA', 'BORRADOR'],
-	APROBADA: ['FACTURADA', 'RECHAZADA'],
-	// Tras rechazo se puede reabrir como borrador
+	// FACTURADA solo automática al liquidar pagos al 100%
+	APROBADA: ['RECHAZADA'],
 	RECHAZADA: ['BORRADOR'],
-	// PAGADA solo automática al completar pagos (no manual)
 	FACTURADA: [],
+	// Legacy: cotizaciones liquidadas antes del cambio de flujo
 	PAGADA: []
 };
 
 /** Estados en los que se puede registrar un pago */
-export const ESTADOS_PAGABLES = /** @type {const} */ (['APROBADA', 'FACTURADA']);
+export const ESTADOS_PAGABLES = /** @type {const} */ (['APROBADA']);
 
 /** Colores Tailwind para badges — alineados a paleta Norte Macha */
 export const BADGE_ESTADO = {
@@ -26,6 +26,14 @@ export const BADGE_ESTADO = {
 };
 
 export const ESTADOS = Object.keys(TRANSICIONES);
+
+/**
+ * Cotización ya liquidada (sin más pagos).
+ * @param {string} estado
+ */
+export function estaLiquidada(estado) {
+	return estado === 'FACTURADA' || estado === 'PAGADA';
+}
 
 /**
  * @param {string} desde
@@ -46,5 +54,5 @@ export function transicionesDesde(estado) {
  * @param {string} estado
  */
 export function puedeRegistrarPago(estado) {
-	return ESTADOS_PAGABLES.includes(/** @type {'APROBADA'|'FACTURADA'} */ (estado));
+	return ESTADOS_PAGABLES.includes(/** @type {'APROBADA'} */ (estado));
 }

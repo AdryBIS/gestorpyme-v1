@@ -1,6 +1,10 @@
 import { error, fail } from '@sveltejs/kit';
 import prisma from '#lib/prisma.js';
-import { puedeTransicionar, puedeRegistrarPago } from '#lib/cotizacion/estados.js';
+import {
+	puedeTransicionar,
+	puedeRegistrarPago,
+	estaLiquidada
+} from '#lib/cotizacion/estados.js';
 import { pagoSchema, zodErrorsToObject } from '#lib/validations/cotizacion.js';
 import { MSG_ERROR_CORREO, sendEmail } from '#lib/email.js';
 import {
@@ -228,7 +232,7 @@ export const actions = {
 			return fail(400, {
 				action: 'registrarPago',
 				errors: {
-					_form: 'Solo se pueden registrar pagos en cotizaciones APROBADA o FACTURADA'
+					_form: 'Solo se pueden registrar pagos en cotizaciones APROBADA'
 				},
 				values
 			});
@@ -280,23 +284,26 @@ export const actions = {
 		const saldoPendiente = Math.max(0, total - nuevoPagado);
 
 		let flash = 'Pago registrado correctamente';
-		if (saldoPendiente <= 0.001 && cotizacion.estado !== 'PAGADA') {
+		if (saldoPendiente <= 0.001 && !estaLiquidada(cotizacion.estado)) {
 			const autor = await nombreUsuarioActual(locals);
 			await prisma.$transaction(async (tx) => {
 				await tx.cotizacion.update({
 					where: { id: params.id },
-					data: { estado: 'PAGADA' }
+					data: { estado: 'FACTURADA' }
 				});
 				await tx.historialCot.create({
 					data: {
 						cotizacionId: params.id,
 						estadoAnterior: cotizacion.estado,
-						estadoNuevo: 'PAGADA',
-						nota: notaConAutor('Marcada como pagada al completar la suma de pagos', autor)
+						estadoNuevo: 'FACTURADA',
+						nota: notaConAutor(
+							'Marcada como FACTURADA al liquidar el 100% de los pagos',
+							autor
+						)
 					}
 				});
 			});
-			flash = 'Pago registrado. La cotización quedó en PAGADA automáticamente.';
+			flash = 'Pago registrado. La cotización quedó FACTURADA al saldarse al 100%.';
 		}
 
 		return {
@@ -313,10 +320,10 @@ export const actions = {
 		const cotizacion = await prisma.cotizacion.findUnique({ where: { id: params.id } });
 		if (!cotizacion) return fail(404, { error: 'Cotización no encontrada' });
 
-		if (cotizacion.estado === 'PAGADA') {
+		if (estaLiquidada(cotizacion.estado)) {
 			return fail(400, {
 				action: 'eliminarPago',
-				error: 'No se pueden eliminar pagos de una cotización PAGADA'
+				error: 'No se pueden eliminar pagos de una cotización ya liquidada (FACTURADA)'
 			});
 		}
 

@@ -31,7 +31,7 @@ export async function load({ depends }) {
 	depends('app:cobranza');
 
 	const cotizaciones = await prisma.cotizacion.findMany({
-		where: { estado: { in: ['APROBADA', 'FACTURADA'] } },
+		where: { estado: 'APROBADA' },
 		include: { cliente: true, pagos: true }
 	});
 

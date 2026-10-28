@@ -29,14 +29,14 @@
 		{
 			label: 'Pendiente por cobrar',
 			value: money(data.carteraPendiente),
-			hint: 'Aprobadas y facturadas',
+			hint: 'Cotizaciones APROBADA con saldo',
 			icon: '⏳',
 			tone: 'bg-amber-50 text-amber-800'
 		},
 		{
 			label: 'Cotizaciones activas',
 			value: String(data.cotsActivas),
-			hint: 'Enviada · Aprobada · Facturada',
+			hint: 'Enviada · Aprobada',
 			icon: '📋',
 			tone: 'bg-stone-100 text-stone-800'
 		},

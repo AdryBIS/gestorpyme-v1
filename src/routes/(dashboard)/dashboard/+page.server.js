@@ -36,7 +36,7 @@ export async function load() {
 			// Cotizado del mes: monto aún pendiente en cotizaciones abiertas del mes
 			prisma.cotizacion.findMany({
 				where: {
-					estado: { in: ['ENVIADA', 'APROBADA', 'FACTURADA'] },
+					estado: { in: ['ENVIADA', 'APROBADA'] },
 					fecha: { gte: inicioMes }
 				},
 				select: {
@@ -58,7 +58,7 @@ export async function load() {
 				include: { cliente: { select: { nombre: true, empresa: true } } }
 			}),
 			prisma.cotizacion.findMany({
-				where: { estado: { in: ['APROBADA', 'FACTURADA'] } },
+				where: { estado: 'APROBADA' },
 				include: {
 					cliente: { select: { id: true, nombre: true, empresa: true } },
 					pagos: { select: { monto: true } }
@@ -81,8 +81,7 @@ export async function load() {
 	}, 0);
 
 	const countByEstado = Object.fromEntries(groupEstados.map((g) => [g.estado, g._count.id]));
-	const cotsActivas =
-		(countByEstado.ENVIADA ?? 0) + (countByEstado.APROBADA ?? 0) + (countByEstado.FACTURADA ?? 0);
+	const cotsActivas = (countByEstado.ENVIADA ?? 0) + (countByEstado.APROBADA ?? 0);
 
 	/** @type {Map<string, { label: string, total: number }>} */
 	const mapaMeses = new Map();

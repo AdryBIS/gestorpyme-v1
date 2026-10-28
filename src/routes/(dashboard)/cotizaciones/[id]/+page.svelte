@@ -5,7 +5,8 @@
 	import {
 		BADGE_ESTADO,
 		transicionesDesde,
-		puedeRegistrarPago
+		puedeRegistrarPago,
+		estaLiquidada
 	} from '#lib/cotizacion/estados.js';
 	let { data, form } = $props();
 
@@ -20,7 +21,7 @@
 	const resumen = $derived(data.resumenPagos);
 	const siguientes = $derived(transicionesDesde(cot.estado));
 	const erroresPago = $derived(form?.action === 'registrarPago' ? (form.errors ?? {}) : {});
-	const puedeEliminarPagos = $derived(cot.estado !== 'PAGADA');
+	const puedeEliminarPagos = $derived(!estaLiquidada(cot.estado));
 	const puedePagar = $derived(puedeRegistrarPago(cot.estado) && resumen.pendiente > 0);
 
 	const colorPendiente = $derived.by(() => {
@@ -242,10 +243,10 @@
 				>
 					Registrar pago
 				</button>
-			{:else if cot.estado === 'PAGADA'}
-				<span class="text-xs text-slate-500">Liquidada</span>
+			{:else if estaLiquidada(cot.estado)}
+				<span class="text-xs text-slate-500">Liquidada (FACTURADA)</span>
 			{:else}
-				<span class="text-xs text-slate-500">Solo en APROBADA o FACTURADA</span>
+				<span class="text-xs text-slate-500">Registra pagos en APROBADA; al 100% pasa a FACTURADA</span>
 			{/if}
 		</div>
 
