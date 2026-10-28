@@ -1,5 +1,6 @@
 ﻿<script>
 	import { enhance } from '$app/forms';
+	import { BADGE_ESTADO } from '#lib/cotizacion/estados.js';
 
 	let { data, form } = $props();
 
@@ -139,8 +140,13 @@
 </section>
 
 <section class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-	<div class="border-b border-slate-200 px-5 py-4">
+	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
 		<h2 class="text-lg font-semibold text-slate-900">Cotizaciones</h2>
+		{#if cliente.activo}
+			<a href="/cotizaciones/nueva?clienteId={cliente.id}" class="btn-brand text-xs sm:text-sm">
+				+ Nueva cotización
+			</a>
+		{/if}
 	</div>
 	<div class="overflow-x-auto">
 		<table class="min-w-full divide-y divide-slate-200 text-sm">
@@ -155,10 +161,18 @@
 			<tbody class="divide-y divide-slate-100">
 				{#each cliente.cotizaciones as cot (cot.id)}
 					<tr class="hover:bg-slate-50">
-						<td class="px-4 py-3 font-medium text-slate-900">{cot.numero}</td>
+						<td class="px-4 py-3">
+							<a
+								href="/cotizaciones/{cot.id}"
+								class="font-medium text-brand-red-dark hover:underline"
+							>
+								{cot.numero}
+							</a>
+						</td>
 						<td class="px-4 py-3">
 							<span
-								class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
+								class="rounded-full px-2 py-0.5 text-xs font-medium {BADGE_ESTADO[cot.estado] ??
+									'bg-slate-100 text-slate-700'}"
 							>
 								{cot.estado}
 							</span>
@@ -168,8 +182,16 @@
 					</tr>
 				{:else}
 					<tr>
-						<td colspan="4" class="px-4 py-8 text-center text-slate-500">
-							Este cliente aún no tiene cotizaciones.
+						<td colspan="4" class="px-4 py-10 text-center">
+							<p class="text-slate-500">Este cliente aún no tiene cotizaciones.</p>
+							{#if cliente.activo}
+								<a
+									href="/cotizaciones/nueva?clienteId={cliente.id}"
+									class="btn-brand mt-4 inline-flex"
+								>
+									Crear cotización
+								</a>
+							{/if}
 						</td>
 					</tr>
 				{/each}

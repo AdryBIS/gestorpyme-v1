@@ -9,7 +9,7 @@ import { urlVerCotizacion } from '#lib/cotizacion/enlacePublico.js';
 
 const IVA_TASA = 0.16;
 
-export async function load() {
+export async function load({ url }) {
 	const [clientes, numero] = await Promise.all([
 		prisma.cliente.findMany({
 			where: { activo: true },
@@ -19,9 +19,14 @@ export async function load() {
 	]);
 
 	const hoy = new Date().toISOString().slice(0, 10);
+	const clienteIdParam = url.searchParams.get('clienteId') ?? '';
+	const clientePreseleccionado = clientes.some((c) => c.id === clienteIdParam)
+		? clienteIdParam
+		: '';
 
 	return {
 		numero,
+		clientePreseleccionado,
 		clientes: clientes.map((c) => ({
 			id: c.id,
 			nombre: c.nombre,

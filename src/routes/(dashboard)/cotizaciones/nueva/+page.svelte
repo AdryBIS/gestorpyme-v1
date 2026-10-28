@@ -6,7 +6,7 @@
 
 	const IVA_TASA = 0.16;
 
-	let clienteId = $state(form?.values?.clienteId ?? '');
+	let clienteId = $state(form?.values?.clienteId ?? data.clientePreseleccionado ?? '');
 	let fecha = $state(form?.values?.fecha ?? data.defaults.fecha);
 	let vencimiento = $state(form?.values?.vencimiento ?? data.defaults.vencimiento);
 	let fechaInicioEstimada = $state(
