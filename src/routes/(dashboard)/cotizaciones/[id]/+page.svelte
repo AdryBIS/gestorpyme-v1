@@ -93,30 +93,40 @@
 		</p>
 	</div>
 
-	{#if siguientes.length}
-		<form
-			method="POST"
-			action="?/cambiarEstado"
-			class="flex flex-wrap gap-2"
-			use:enhance={() => {
-				return async ({ result, update }) => {
-					await update();
-					if (result.type === 'success') await invalidate('app:cotizacion:' + cot.id);
-				};
-			}}
-		>
-			{#each siguientes as estado}
-				<button
-					type="submit"
-					name="estado"
-					value={estado}
-					class="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50"
-				>
-					→ {estado}
-				</button>
-			{/each}
-		</form>
-	{/if}
+	<div class="flex flex-wrap gap-2">
+		{#if cot.estado === 'BORRADOR'}
+			<a
+				href="/cotizaciones/{cot.id}/editar"
+				class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
+			>
+				Editar
+			</a>
+		{/if}
+		{#if siguientes.length}
+			<form
+				method="POST"
+				action="?/cambiarEstado"
+				class="flex flex-wrap gap-2"
+				use:enhance={() => {
+					return async ({ result, update }) => {
+						await update();
+						if (result.type === 'success') await invalidate('app:cotizacion:' + cot.id);
+					};
+				}}
+			>
+				{#each siguientes as estado}
+					<button
+						type="submit"
+						name="estado"
+						value={estado}
+						class="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50"
+					>
+						→ {estado}
+					</button>
+				{/each}
+			</form>
+		{/if}
+	</div>
 </div>
 
 {#if flash}

@@ -5,12 +5,19 @@
 
 	let filtroEstado = $state('');
 	let filtroCliente = $state('');
+	let fechaDesde = $state('');
+	let fechaHasta = $state('');
 
 	const filtradas = $derived.by(() => {
 		return (data.cotizaciones ?? []).filter((c) => {
 			const okEstado = !filtroEstado || c.estado === filtroEstado;
 			const okCliente = !filtroCliente || c.clienteId === filtroCliente;
-			return okEstado && okCliente;
+
+			const dia = c.fecha.slice(0, 10);
+			const okDesde = !fechaDesde || dia >= fechaDesde;
+			const okHasta = !fechaHasta || dia <= fechaHasta;
+
+			return okEstado && okCliente && okDesde && okHasta;
 		});
 	});
 
@@ -43,26 +50,69 @@
 	</a>
 </div>
 
-<div class="mb-4 flex flex-col gap-3 sm:flex-row">
-	<select
-		bind:value={filtroEstado}
-		class="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-	>
-		<option value="">Todos los estados</option>
-		{#each ESTADOS as estado}
-			<option value={estado}>{estado}</option>
-		{/each}
-	</select>
+<div class="mb-4 flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end">
+	<div>
+		<label class="mb-1 block text-xs font-medium text-slate-500" for="filtroEstado">Estado</label>
+		<select
+			id="filtroEstado"
+			bind:value={filtroEstado}
+			class="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
+		>
+			<option value="">Todos los estados</option>
+			{#each ESTADOS as estado}
+				<option value={estado}>{estado}</option>
+			{/each}
+		</select>
+	</div>
 
-	<select
-		bind:value={filtroCliente}
-		class="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-	>
-		<option value="">Todos los clientes</option>
-		{#each data.clientes as cli}
-			<option value={cli.id}>{cli.nombre}{cli.empresa ? ` — ${cli.empresa}` : ''}</option>
-		{/each}
-	</select>
+	<div>
+		<label class="mb-1 block text-xs font-medium text-slate-500" for="filtroCliente">Cliente</label>
+		<select
+			id="filtroCliente"
+			bind:value={filtroCliente}
+			class="min-w-[12rem] rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
+		>
+			<option value="">Todos los clientes</option>
+			{#each data.clientes as cli}
+				<option value={cli.id}>{cli.nombre}{cli.empresa ? ` — ${cli.empresa}` : ''}</option>
+			{/each}
+		</select>
+	</div>
+
+	<div>
+		<label class="mb-1 block text-xs font-medium text-slate-500" for="fechaDesde">Desde</label>
+		<input
+			id="fechaDesde"
+			type="date"
+			bind:value={fechaDesde}
+			class="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
+		/>
+	</div>
+
+	<div>
+		<label class="mb-1 block text-xs font-medium text-slate-500" for="fechaHasta">Hasta</label>
+		<input
+			id="fechaHasta"
+			type="date"
+			bind:value={fechaHasta}
+			class="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
+		/>
+	</div>
+
+	{#if filtroEstado || filtroCliente || fechaDesde || fechaHasta}
+		<button
+			type="button"
+			onclick={() => {
+				filtroEstado = '';
+				filtroCliente = '';
+				fechaDesde = '';
+				fechaHasta = '';
+			}}
+			class="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"
+		>
+			Limpiar filtros
+		</button>
+	{/if}
 </div>
 
 <div class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
@@ -76,6 +126,7 @@
 					<th class="px-4 py-3">Vencimiento</th>
 					<th class="px-4 py-3 text-right">Total</th>
 					<th class="px-4 py-3">Estado</th>
+					<th class="px-4 py-3 text-right">Acciones</th>
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-slate-100">
@@ -103,10 +154,22 @@
 								{cot.estado}
 							</span>
 						</td>
+						<td class="px-4 py-3 text-right">
+							{#if cot.estado === 'BORRADOR'}
+								<a
+									href="/cotizaciones/{cot.id}/editar"
+									class="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50"
+								>
+									Editar
+								</a>
+							{:else}
+								<span class="text-xs text-slate-400">—</span>
+							{/if}
+						</td>
 					</tr>
 				{:else}
 					<tr>
-						<td colspan="6" class="px-4 py-8 text-center text-slate-500">
+						<td colspan="7" class="px-4 py-8 text-center text-slate-500">
 							No hay cotizaciones con esos filtros.
 						</td>
 					</tr>
