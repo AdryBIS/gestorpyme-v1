@@ -61,7 +61,7 @@ export async function load() {
 		}),
 		prisma.cotizacion.groupBy({
 			by: ['estado'],
-			_count: { _all: true }
+			_count: { id: true }
 		}),
 		prisma.cotizacion.findMany({
 			orderBy: { creadoEn: 'desc' },
@@ -99,7 +99,7 @@ export async function load() {
 	const ingresosPorMes = [...mapaMeses.values()];
 
 	const ordenEstados = ['BORRADOR', 'ENVIADA', 'APROBADA', 'RECHAZADA', 'FACTURADA', 'PAGADA'];
-	const countByEstado = Object.fromEntries(groupEstados.map((g) => [g.estado, g._count._all]));
+	const countByEstado = Object.fromEntries(groupEstados.map((g) => [g.estado, g._count.id]));
 	const cotsPorEstado = ordenEstados.map((estado) => ({
 		estado,
 		count: countByEstado[estado] ?? 0

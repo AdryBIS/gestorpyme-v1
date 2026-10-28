@@ -1,21 +1,18 @@
 <script>
 	import { browser } from '$app/environment';
-	import { Bar, Doughnut } from 'svelte-chartjs';
-	import {
-		Chart as ChartJS,
-		Title,
-		Tooltip,
-		Legend,
-		BarElement,
-		ArcElement,
-		CategoryScale,
-		LinearScale
-	} from 'chart.js';
+	import { onMount } from 'svelte';
 	import { BADGE_ESTADO } from '#lib/cotizacion/estados.js';
 
-	ChartJS.register(Title, Tooltip, Legend, BarElement, ArcElement, CategoryScale, LinearScale);
-
 	let { data } = $props();
+
+	/** @type {typeof import('./DashboardCharts.svelte').default | null} */
+	let Charts = $state(null);
+
+	onMount(async () => {
+		if (!browser) return;
+		const mod = await import('./DashboardCharts.svelte');
+		Charts = mod.default;
+	});
 
 	/** @param {number} n */
 	function money(n) {
@@ -30,74 +27,6 @@
 			day: 'numeric'
 		});
 	}
-
-	const COLORES_ESTADO = {
-		BORRADOR: '#94a3b8',
-		ENVIADA: '#f59e0b',
-		APROBADA: '#22c55e',
-		RECHAZADA: '#ef4444',
-		FACTURADA: '#a855f7',
-		PAGADA: '#14b8a6'
-	};
-
-	const barData = $derived({
-		labels: data.ingresosPorMes.map((m) => m.label),
-		datasets: [
-			{
-				label: 'Cobrado',
-				data: data.ingresosPorMes.map((m) => m.total),
-				backgroundColor: 'rgba(79, 70, 229, 0.75)',
-				borderColor: '#4F46E5',
-				borderWidth: 1,
-				borderRadius: 4
-			}
-		]
-	});
-
-	const barOptions = {
-		responsive: true,
-		maintainAspectRatio: false,
-		plugins: {
-			legend: { display: false },
-			tooltip: {
-				callbacks: {
-					/** @param {import('chart.js').TooltipItem<'bar'>} ctx */
-					label: (ctx) => money(Number(ctx.raw ?? 0))
-				}
-			}
-		},
-		scales: {
-			y: {
-				beginAtZero: true,
-				ticks: {
-					/** @param {string | number} v */
-					callback: (v) => money(Number(v))
-				}
-			}
-		}
-	};
-
-	const doughnutData = $derived({
-		labels: data.cotsPorEstado.map((e) => e.estado),
-		datasets: [
-			{
-				data: data.cotsPorEstado.map((e) => e.count),
-				backgroundColor: data.cotsPorEstado.map(
-					(e) => COLORES_ESTADO[/** @type {keyof typeof COLORES_ESTADO} */ (e.estado)] ?? '#cbd5e1'
-				),
-				borderWidth: 2,
-				borderColor: '#ffffff'
-			}
-		]
-	});
-
-	const doughnutOptions = {
-		responsive: true,
-		maintainAspectRatio: false,
-		plugins: {
-			legend: { position: /** @type {const} */ ('bottom') }
-		}
-	};
 
 	const kpis = $derived([
 		{
@@ -152,23 +81,13 @@
 </div>
 
 <div class="mb-6 grid gap-4 lg:grid-cols-2">
-	<section class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-		<h2 class="mb-4 text-lg font-semibold text-slate-900">Ingresos cobrados (últimos 6 meses)</h2>
-		<div class="h-64">
-			{#if browser}
-				<Bar data={barData} options={barOptions} />
-			{/if}
-		</div>
-	</section>
-
-	<section class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-		<h2 class="mb-4 text-lg font-semibold text-slate-900">Cotizaciones por estado</h2>
-		<div class="mx-auto h-64 max-w-sm">
-			{#if browser}
-				<Doughnut data={doughnutData} options={doughnutOptions} />
-			{/if}
-		</div>
-	</section>
+	{#if Charts}
+		<Charts ingresosPorMes={data.ingresosPorMes} cotsPorEstado={data.cotsPorEstado} />
+	{:else}
+		<section class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
+			<p class="text-sm text-slate-500">Cargando gráficas…</p>
+		</section>
+	{/if}
 </div>
 
 <div class="grid gap-4 lg:grid-cols-2">
