@@ -27,7 +27,7 @@
 			tone: 'bg-brand-cyan-soft text-brand-cyan-dark'
 		},
 		{
-			label: 'Cartera pendiente',
+			label: 'Pendiente por cobrar',
 			value: money(data.carteraPendiente),
 			hint: 'Aprobadas y facturadas',
 			icon: '⏳',
