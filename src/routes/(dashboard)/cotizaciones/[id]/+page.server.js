@@ -98,7 +98,7 @@ export async function load({ params, depends, url }) {
 }
 
 export const actions = {
-	cambiarEstado: async ({ request, params, locals }) => {
+	cambiarEstado: async ({ request, params, locals, url }) => {
 		const formData = await request.formData();
 		const nuevoEstado = String(formData.get('estado') ?? '');
 		const nota = String(formData.get('nota') ?? '').trim() || null;
@@ -140,7 +140,7 @@ export const actions = {
 				},
 				conceptos,
 				contactoEmail: process.env.FROM_EMAIL || null,
-				verUrl: urlVerCotizacion(cotizacion.id)
+				verUrl: urlVerCotizacion(cotizacion.id, url)
 			});
 
 			const { ok, error: emailError } = await sendEmail({

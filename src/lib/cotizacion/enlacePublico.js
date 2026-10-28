@@ -32,8 +32,22 @@ export function firmaValida(cotizacionId, firma) {
 	}
 }
 
-/** Base pública de la app (Render / local). */
-export function appBaseUrl() {
+/**
+ * Base pública de la app.
+ * Prioriza el origen de la petición actual (evita PUBLIC_APP_URL viejo / servicio suspendido).
+ *
+ * @param {URL | string | null | undefined} [requestUrl]
+ */
+export function appBaseUrl(requestUrl) {
+	if (requestUrl) {
+		try {
+			const u = typeof requestUrl === 'string' ? new URL(requestUrl) : requestUrl;
+			if (u.origin && u.origin !== 'null') return u.origin.replace(/\/$/, '');
+		} catch {
+			/* ignore */
+		}
+	}
+
 	const raw =
 		process.env.PUBLIC_APP_URL ||
 		process.env.RENDER_EXTERNAL_URL ||
@@ -45,10 +59,11 @@ export function appBaseUrl() {
 /**
  * URL pública para el CTA del correo ("Ver cotización").
  * @param {string} cotizacionId
+ * @param {URL | string | null | undefined} [requestUrl]
  * @returns {string | null}
  */
-export function urlVerCotizacion(cotizacionId) {
-	const base = appBaseUrl();
+export function urlVerCotizacion(cotizacionId, requestUrl) {
+	const base = appBaseUrl(requestUrl);
 	if (!base) return null;
 	const s = firmarCotizacion(cotizacionId);
 	return `${base}/ver-cotizacion/${cotizacionId}?s=${s}`;

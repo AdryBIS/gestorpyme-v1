@@ -62,7 +62,7 @@ export async function load({ params }) {
 }
 
 export const actions = {
-	guardar: async ({ request, params, locals }) => {
+	guardar: async ({ request, params, locals, url }) => {
 		const existente = await prisma.cotizacion.findUnique({ where: { id: params.id } });
 		if (!existente) return fail(404, { errors: { _form: 'Cotización no encontrada' } });
 		if (existente.estado !== 'BORRADOR') {
@@ -212,7 +212,7 @@ export const actions = {
 				},
 				conceptos: lineas,
 				contactoEmail: process.env.FROM_EMAIL || null,
-				verUrl: urlVerCotizacion(cotizacion.id)
+				verUrl: urlVerCotizacion(cotizacion.id, url)
 			});
 
 			const { ok, error: emailError } = await sendEmail({

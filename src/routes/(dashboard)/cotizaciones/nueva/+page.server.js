@@ -37,7 +37,7 @@ export async function load() {
 }
 
 export const actions = {
-	guardar: async ({ request, locals }) => {
+	guardar: async ({ request, locals, url }) => {
 		const formData = await request.formData();
 		const intent = String(formData.get('intent') ?? 'borrador');
 		const clienteId = String(formData.get('clienteId') ?? '');
@@ -163,7 +163,7 @@ export const actions = {
 				},
 				conceptos: lineas,
 				contactoEmail: process.env.FROM_EMAIL || null,
-				verUrl: urlVerCotizacion(cotizacion.id)
+				verUrl: urlVerCotizacion(cotizacion.id, url)
 			});
 
 			const { ok, error: emailError } = await sendEmail({

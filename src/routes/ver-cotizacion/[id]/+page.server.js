@@ -23,11 +23,9 @@ export async function load({ params, url }) {
 		throw error(404, 'Cotización no encontrada');
 	}
 
-	const base = appBaseUrl();
+	const base = appBaseUrl(url);
 	const s = firmarCotizacion(params.id);
-	const pdfUrl = base
-		? `${base}/ver-cotizacion/${params.id}/pdf?s=${s}`
-		: `/ver-cotizacion/${params.id}/pdf?s=${s}`;
+	const pdfUrl = `${base}/ver-cotizacion/${params.id}/pdf?s=${s}`;
 
 	return {
 		cotizacion: {
