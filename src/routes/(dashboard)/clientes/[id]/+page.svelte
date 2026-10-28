@@ -1,0 +1,146 @@
+<script>
+	import { enhance } from '$app/forms';
+
+	let { data } = $props();
+
+	const cliente = $derived(data.cliente);
+	const kpis = $derived(data.kpis);
+
+	/** @param {number} n */
+	function money(n) {
+		return new Intl.NumberFormat('es-MX', {
+			style: 'currency',
+			currency: 'MXN'
+		}).format(n ?? 0);
+	}
+
+	/** @param {string} iso */
+	function formatFecha(iso) {
+		try {
+			return new Date(iso).toLocaleDateString('es-MX', {
+				year: 'numeric',
+				month: 'short',
+				day: 'numeric'
+			});
+		} catch {
+			return iso;
+		}
+	}
+
+	function confirmarDesactivar(event) {
+		if (!confirm('¿Desactivar este cliente? Dejará de aparecer en el listado activo.')) {
+			event.preventDefault();
+		}
+	}
+</script>
+
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+	<div>
+		<a href="/clientes" class="text-sm text-slate-500 hover:text-slate-800">← Volver a clientes</a>
+		<h1 class="mt-2 text-2xl font-semibold text-slate-900">{cliente.nombre}</h1>
+		<p class="mt-1 text-sm text-slate-600">
+			{cliente.empresa || 'Sin empresa'} · {cliente.activo ? 'Activo' : 'Inactivo'}
+		</p>
+	</div>
+
+	{#if cliente.activo}
+		<form
+			method="POST"
+			action="?/desactivar"
+			onsubmit={confirmarDesactivar}
+			use:enhance
+		>
+			<button
+				type="submit"
+				class="rounded-md border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50"
+			>
+				Desactivar cliente
+			</button>
+		</form>
+	{/if}
+</div>
+
+<div class="mb-6 grid gap-4 sm:grid-cols-3">
+	<div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+		<p class="text-xs font-medium tracking-wide text-slate-500 uppercase">Total facturado</p>
+		<p class="mt-2 text-2xl font-semibold text-slate-900">{money(kpis.totalFacturado)}</p>
+	</div>
+	<div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+		<p class="text-xs font-medium tracking-wide text-slate-500 uppercase">Total cobrado</p>
+		<p class="mt-2 text-2xl font-semibold text-emerald-700">{money(kpis.totalCobrado)}</p>
+	</div>
+	<div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+		<p class="text-xs font-medium tracking-wide text-slate-500 uppercase">Pendiente</p>
+		<p class="mt-2 text-2xl font-semibold text-amber-700">{money(kpis.totalPendiente)}</p>
+	</div>
+</div>
+
+<section class="mb-6 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+	<h2 class="mb-4 text-lg font-semibold text-slate-900">Datos del cliente</h2>
+	<dl class="grid gap-4 sm:grid-cols-2">
+		<div>
+			<dt class="text-xs font-medium text-slate-500 uppercase">Correo</dt>
+			<dd class="mt-1 text-sm text-slate-900">{cliente.correo}</dd>
+		</div>
+		<div>
+			<dt class="text-xs font-medium text-slate-500 uppercase">Teléfono</dt>
+			<dd class="mt-1 text-sm text-slate-900">{cliente.telefono || '—'}</dd>
+		</div>
+		<div>
+			<dt class="text-xs font-medium text-slate-500 uppercase">RFC</dt>
+			<dd class="mt-1 font-mono text-sm text-slate-900">{cliente.rfc || '—'}</dd>
+		</div>
+		<div>
+			<dt class="text-xs font-medium text-slate-500 uppercase">Alta</dt>
+			<dd class="mt-1 text-sm text-slate-900">{formatFecha(cliente.creadoEn)}</dd>
+		</div>
+		<div class="sm:col-span-2">
+			<dt class="text-xs font-medium text-slate-500 uppercase">Dirección</dt>
+			<dd class="mt-1 text-sm text-slate-900">{cliente.direccion || '—'}</dd>
+		</div>
+		<div class="sm:col-span-2">
+			<dt class="text-xs font-medium text-slate-500 uppercase">Notas</dt>
+			<dd class="mt-1 text-sm whitespace-pre-wrap text-slate-900">{cliente.notas || '—'}</dd>
+		</div>
+	</dl>
+</section>
+
+<section class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+	<div class="border-b border-slate-200 px-5 py-4">
+		<h2 class="text-lg font-semibold text-slate-900">Cotizaciones</h2>
+	</div>
+	<div class="overflow-x-auto">
+		<table class="min-w-full divide-y divide-slate-200 text-sm">
+			<thead class="bg-slate-50 text-left text-xs font-semibold tracking-wide text-slate-600 uppercase">
+				<tr>
+					<th class="px-4 py-3">Número</th>
+					<th class="px-4 py-3">Estado</th>
+					<th class="px-4 py-3">Fecha</th>
+					<th class="px-4 py-3 text-right">Total</th>
+				</tr>
+			</thead>
+			<tbody class="divide-y divide-slate-100">
+				{#each cliente.cotizaciones as cot (cot.id)}
+					<tr class="hover:bg-slate-50">
+						<td class="px-4 py-3 font-medium text-slate-900">{cot.numero}</td>
+						<td class="px-4 py-3">
+							<span
+								class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
+							>
+								{cot.estado}
+							</span>
+						</td>
+						<td class="px-4 py-3 text-slate-600">{formatFecha(cot.fecha)}</td>
+						<td class="px-4 py-3 text-right font-medium text-slate-900">{money(cot.total)}</td>
+					</tr>
+				{:else}
+					<tr>
+						<td colspan="4" class="px-4 py-8 text-center text-slate-500">
+							Este cliente aún no tiene cotizaciones.
+						</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
+</section>

@@ -1,18 +1,19 @@
+import 'dotenv/config';
 import { sequence } from '@sveltejs/kit/hooks';
 import { redirect } from '@sveltejs/kit';
 import { withClerkHandler } from 'svelte-clerk/server';
+import { env as publicEnv } from '$env/dynamic/public';
+import { env as privateEnv } from '$env/dynamic/private';
 
 /** Rutas públicas que no requieren sesión */
 const PUBLIC_PATHS = ['/sign-in'];
 
-const publishableKey = process.env.PUBLIC_CLERK_PUBLISHABLE_KEY ?? '';
-const secretKey = process.env.CLERK_SECRET_KEY ?? '';
-
-// Log seguro (no imprime la key) para depurar en Render
-console.log(
-	`[clerk] PUBLIC_CLERK_PUBLISHABLE_KEY presente: ${Boolean(publishableKey)} (len=${publishableKey.length})`
-);
-console.log(`[clerk] CLERK_SECRET_KEY presente: ${Boolean(secretKey)} (len=${secretKey.length})`);
+function getClerkKeys() {
+	const publishableKey =
+		publicEnv.PUBLIC_CLERK_PUBLISHABLE_KEY || process.env.PUBLIC_CLERK_PUBLISHABLE_KEY || '';
+	const secretKey = privateEnv.CLERK_SECRET_KEY || process.env.CLERK_SECRET_KEY || '';
+	return { publishableKey, secretKey };
+}
 
 /**
  * Middleware: redirige a /sign-in si no hay sesión activa
@@ -33,10 +34,9 @@ const protectPrivateRoutes = async ({ event, resolve }) => {
 	return resolve(event);
 };
 
-export const handle = sequence(
-	withClerkHandler({
-		publishableKey,
-		secretKey
-	}),
-	protectPrivateRoutes
-);
+const clerkHandle = async ({ event, resolve }) => {
+	const { publishableKey, secretKey } = getClerkKeys();
+	return withClerkHandler({ publishableKey, secretKey })({ event, resolve });
+};
+
+export const handle = sequence(clerkHandle, protectPrivateRoutes);

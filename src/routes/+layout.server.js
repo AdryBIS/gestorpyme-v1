@@ -1,14 +1,17 @@
+import 'dotenv/config';
 import { redirect } from '@sveltejs/kit';
 import { createClerkClient } from '@clerk/backend';
 import { buildClerkProps } from 'svelte-clerk/server';
-
-const clerk = createClerkClient({
-	secretKey: process.env.CLERK_SECRET_KEY
-});
+import { env as publicEnv } from '$env/dynamic/public';
+import { env as privateEnv } from '$env/dynamic/private';
 
 export async function load({ locals, url }) {
 	const auth = locals.auth();
 	const userId = auth.userId;
+
+	const publishableKey =
+		publicEnv.PUBLIC_CLERK_PUBLISHABLE_KEY || process.env.PUBLIC_CLERK_PUBLISHABLE_KEY || '';
+	const secretKey = privateEnv.CLERK_SECRET_KEY || process.env.CLERK_SECRET_KEY || '';
 
 	const isSignIn = url.pathname === '/sign-in' || url.pathname.startsWith('/sign-in/');
 
@@ -17,8 +20,9 @@ export async function load({ locals, url }) {
 	}
 
 	let user = null;
-	if (userId) {
+	if (userId && secretKey) {
 		try {
+			const clerk = createClerkClient({ secretKey });
 			const clerkUser = await clerk.users.getUser(userId);
 			user = JSON.parse(JSON.stringify(clerkUser));
 		} catch (err) {
@@ -30,6 +34,6 @@ export async function load({ locals, url }) {
 		...buildClerkProps(auth),
 		userId,
 		user,
-		publishableKey: process.env.PUBLIC_CLERK_PUBLISHABLE_KEY ?? ''
+		publishableKey
 	};
 }
