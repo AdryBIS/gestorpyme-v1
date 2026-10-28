@@ -1,1 +1,35 @@
 @import 'tailwindcss';
+
+/*
+  Norte Macha — paleta inspirada en el logo
+  negro · rojo chile · cian calavera · crema
+*/
+@theme {
+	--color-brand-black: #0a0a0a;
+	--color-brand-charcoal: #141414;
+	--color-brand-ink: #1c1c1c;
+	--color-brand-red: #e11d2e;
+	--color-brand-red-dark: #b41220;
+	--color-brand-red-soft: #fde8ea;
+	--color-brand-cyan: #22d3ee;
+	--color-brand-cyan-dark: #0e7490;
+	--color-brand-cyan-soft: #ecfeff;
+	--color-brand-cream: #f6f3ef;
+	--color-brand-stone: #e7e2db;
+	--color-brand-muted: #8a847c;
+}
+
+/* Utilidades de marca para botones / focos */
+@layer components {
+	.btn-brand {
+		@apply rounded-md bg-brand-red px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-red-dark;
+	}
+
+	.btn-brand-ghost {
+		@apply rounded-md border border-brand-stone bg-white px-3 py-1.5 text-sm text-brand-ink transition hover:border-brand-red/40 hover:bg-brand-red-soft;
+	}
+
+	.flash-ok {
+		@apply mb-4 rounded-md border border-brand-cyan/40 bg-brand-cyan-soft px-4 py-3 text-sm text-brand-cyan-dark;
+	}
+}

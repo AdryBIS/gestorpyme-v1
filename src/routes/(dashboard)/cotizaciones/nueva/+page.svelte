@@ -1,4 +1,4 @@
-<script>
+﻿<script>
 	import { enhance } from '$app/forms';
 
 	let { data, form } = $props();
@@ -50,7 +50,7 @@
 
 <div class="mb-6">
 	<a href="/cotizaciones" class="text-sm text-slate-500 hover:text-slate-800">← Volver</a>
-	<h1 class="mt-2 text-2xl font-semibold text-slate-900">Nueva cotización</h1>
+	<h1 class="mt-2 text-2xl font-semibold text-brand-ink">Nueva cotización</h1>
 	<p class="mt-1 text-sm text-slate-600">
 		Folio sugerido: <span class="font-mono font-medium">{data.numero}</span>
 	</p>
@@ -234,7 +234,7 @@
 			type="submit"
 			name="intent"
 			value="enviar"
-			class="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+			class="btn-brand"
 		>
 			Enviar al cliente
 		</button>

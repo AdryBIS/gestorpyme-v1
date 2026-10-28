@@ -1,4 +1,4 @@
-<script>
+﻿<script>
 	import { goto } from '$app/navigation';
 
 	let { data } = $props();
@@ -46,7 +46,7 @@
 
 <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 	<div>
-		<h1 class="text-2xl font-semibold text-slate-900">Reporte del mes</h1>
+		<h1 class="text-2xl font-semibold text-brand-ink">Reporte del mes</h1>
 		<p class="mt-1 text-sm text-slate-600 capitalize">
 			Resumen por cliente · {data.mesLabel}
 		</p>
@@ -75,11 +75,11 @@
 <div class="mb-6 grid gap-4 sm:grid-cols-3">
 	<div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
 		<p class="text-xs font-medium tracking-wide text-slate-500 uppercase">Cotizaciones</p>
-		<p class="mt-1 text-2xl font-semibold text-slate-900">{data.numCotizaciones}</p>
+		<p class="mt-1 text-2xl font-semibold text-brand-ink">{data.numCotizaciones}</p>
 	</div>
 	<div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
 		<p class="text-xs font-medium tracking-wide text-slate-500 uppercase">Monto total</p>
-		<p class="mt-1 text-2xl font-semibold text-slate-900">{money(data.totalMes)}</p>
+		<p class="mt-1 text-2xl font-semibold text-brand-ink">{money(data.totalMes)}</p>
 	</div>
 	<div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
 		<p class="text-xs font-medium tracking-wide text-slate-500 uppercase">Cobrado en el mes</p>

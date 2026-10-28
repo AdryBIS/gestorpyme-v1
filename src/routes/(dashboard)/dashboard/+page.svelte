@@ -1,4 +1,4 @@
-<script>
+﻿<script>
 	import { BADGE_ESTADO } from '#lib/cotizacion/estados.js';
 	import DashboardCharts from './DashboardCharts.svelte';
 
@@ -24,14 +24,14 @@
 			value: money(data.totalFacturado),
 			hint: 'Cotizaciones no borrador',
 			icon: '💰',
-			tone: 'bg-indigo-50 text-indigo-700'
+			tone: 'bg-brand-red-soft text-brand-red-dark'
 		},
 		{
 			label: 'Cobrado del mes',
 			value: money(data.totalCobrado),
 			hint: 'Pagos registrados',
 			icon: '✅',
-			tone: 'bg-emerald-50 text-emerald-700'
+			tone: 'bg-brand-cyan-soft text-brand-cyan-dark'
 		},
 		{
 			label: 'Cartera pendiente',
@@ -45,13 +45,13 @@
 			value: String(data.cotsActivas),
 			hint: 'Enviada · Aprobada · Facturada',
 			icon: '📋',
-			tone: 'bg-sky-50 text-sky-700'
+			tone: 'bg-stone-100 text-stone-800'
 		}
 	]);
 </script>
 
 <div class="mb-6">
-	<h1 class="text-2xl font-semibold text-slate-900">Dashboard</h1>
+	<h1 class="text-2xl font-semibold text-brand-ink">Dashboard</h1>
 	<p class="mt-1 text-sm text-slate-600">Resumen de facturación, cobranza y actividad.</p>
 </div>
 
@@ -61,7 +61,7 @@
 			<div class="flex items-start justify-between gap-3">
 				<div>
 					<p class="text-xs font-medium tracking-wide text-slate-500 uppercase">{kpi.label}</p>
-					<p class="mt-2 text-2xl font-semibold text-slate-900">{kpi.value}</p>
+					<p class="mt-2 text-2xl font-semibold text-brand-ink">{kpi.value}</p>
 					<p class="mt-1 text-xs text-slate-500">{kpi.hint}</p>
 				</div>
 				<span class="rounded-md px-2 py-1 text-lg {kpi.tone}">{kpi.icon}</span>
@@ -94,7 +94,7 @@
 					{#each data.ultimasCots as cot (cot.id)}
 						<tr class="hover:bg-slate-50">
 							<td class="px-4 py-3">
-								<a href="/cotizaciones/{cot.id}" class="font-medium text-indigo-700 hover:underline">
+								<a href="/cotizaciones/{cot.id}" class="font-medium text-brand-red-dark hover:underline">
 									{cot.numero}
 								</a>
 							</td>

@@ -20,12 +20,12 @@
 	}
 
 	const COLORES_ESTADO = {
-		BORRADOR: '#94a3b8',
+		BORRADOR: '#22d3ee',
 		ENVIADA: '#f59e0b',
-		APROBADA: '#22c55e',
-		RECHAZADA: '#ef4444',
-		FACTURADA: '#a855f7',
-		PAGADA: '#14b8a6'
+		APROBADA: '#16a34a',
+		RECHAZADA: '#e11d2e',
+		FACTURADA: '#a8a29e',
+		PAGADA: '#525252'
 	};
 
 	onMount(() => {
@@ -47,8 +47,8 @@
 						{
 							label: 'Cobrado',
 							data: ingresosPorMes.map((m) => m.total),
-							backgroundColor: 'rgba(79, 70, 229, 0.75)',
-							borderColor: '#4F46E5',
+							backgroundColor: 'rgba(225, 29, 46, 0.85)',
+							borderColor: '#e11d2e',
 							borderWidth: 1,
 							borderRadius: 4
 						}

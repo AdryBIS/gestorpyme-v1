@@ -1,4 +1,4 @@
-import { createRequire } from 'node:module';
+﻿import { createRequire } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { datosDespacho } from '#lib/despacho.js';
@@ -203,7 +203,7 @@ export async function generarPdfCotizacion({ cotizacion, cliente, conceptos }) {
 			doc.fillColor('#64748b').fontSize(10);
 			doc.text(`Subtotal: ${money(cotizacion.subtotal)}`, { align: 'right' });
 			doc.text(`IVA (16%): ${money(cotizacion.iva)}`, { align: 'right' });
-			doc.fillColor('#312e81').fontSize(12).font('Helvetica-Bold');
+			doc.fillColor('#0a0a0a').fontSize(12).font('Helvetica-Bold');
 			doc.text(`Total: ${money(cotizacion.total)}`, { align: 'right' });
 			doc.font('Helvetica');
 
@@ -225,7 +225,7 @@ export async function generarPdfCotizacion({ cotizacion, cliente, conceptos }) {
  * @param {ReturnType<typeof datosDespacho>} despacho
  */
 function dibujarMarcaTexto(doc, despacho) {
-	doc.roundedRect(50, 50, 48, 48, 8).fill('#4F46E5');
+	doc.roundedRect(50, 50, 48, 48, 8).fill('#e11d2e');
 	doc.fillColor('#ffffff').fontSize(16).font('Helvetica-Bold');
 	const iniciales = safe(despacho.nombre)
 		.split(/\s+/)
@@ -235,7 +235,7 @@ function dibujarMarcaTexto(doc, despacho) {
 		.join('');
 	doc.text(iniciales || 'GP', 50, 66, { width: 48, align: 'center' });
 	doc.font('Helvetica');
-	doc.fillColor('#312e81').fontSize(18).text(safe(despacho.nombre), 110, 58, { width: 400 });
+	doc.fillColor('#0a0a0a').fontSize(18).text(safe(despacho.nombre), 110, 58, { width: 400 });
 	doc.fillColor('#64748b').fontSize(10);
 	let infoY = 82;
 	if (despacho.rfc) {

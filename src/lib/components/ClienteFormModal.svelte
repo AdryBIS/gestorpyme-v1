@@ -1,4 +1,4 @@
-<script>
+﻿<script>
 	import { enhance } from '$app/forms';
 	import { invalidate } from '$app/navigation';
 
@@ -166,7 +166,7 @@
 					</button>
 					<button
 						type="submit"
-						class="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+						class="btn-brand"
 					>
 						{mode === 'editar' ? 'Guardar cambios' : 'Crear cliente'}
 					</button>

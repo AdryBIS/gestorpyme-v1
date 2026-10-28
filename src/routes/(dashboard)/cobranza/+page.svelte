@@ -1,4 +1,4 @@
-<script>
+﻿<script>
 	import { enhance } from '$app/forms';
 
 	let { data, form } = $props();
@@ -49,7 +49,7 @@
 </script>
 
 <div class="mb-6">
-	<h1 class="text-2xl font-semibold text-slate-900">Cobranza</h1>
+	<h1 class="text-2xl font-semibold text-brand-ink">Cobranza</h1>
 	<p class="mt-1 text-sm text-slate-600">Cartera pendiente de cotizaciones aprobadas y facturadas.</p>
 	<p class="mt-3 text-lg font-semibold text-slate-900">
 		Cartera pendiente total: {money(data.carteraPendiente)} MXN
@@ -199,7 +199,7 @@
 					<input type="hidden" name="cotizacionId" value={preview.id} />
 					<button
 						type="submit"
-						class="rounded-md bg-slate-900 px-3 py-1.5 text-sm text-white hover:bg-slate-800 disabled:opacity-60"
+						class="btn-brand disabled:opacity-60"
 						disabled={enviando}
 					>
 						{enviando ? 'Enviando…' : 'Confirmar envío'}

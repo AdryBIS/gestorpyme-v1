@@ -1,4 +1,4 @@
-<script>
+﻿<script>
 	import { enhance } from '$app/forms';
 	import { invalidate } from '$app/navigation';
 	import { BADGE_ESTADO, transicionesDesde } from '#lib/cotizacion/estados.js';
@@ -77,7 +77,7 @@
 	<div>
 		<a href="/cotizaciones" class="text-sm text-slate-500 hover:text-slate-800">← Volver</a>
 		<div class="mt-2 flex flex-wrap items-center gap-3">
-			<h1 class="text-2xl font-semibold text-slate-900">{cot.numero}</h1>
+			<h1 class="text-2xl font-semibold text-brand-ink">{cot.numero}</h1>
 			<span
 				class="rounded-full px-2.5 py-0.5 text-xs font-medium {BADGE_ESTADO[cot.estado] ??
 					'bg-slate-100 text-slate-700'}"
@@ -98,7 +98,7 @@
 			href="/cotizaciones/{cot.id}/pdf"
 			target="_blank"
 			rel="noopener"
-			class="rounded-md border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-sm text-indigo-800 hover:bg-indigo-100"
+			class="rounded-md border border-brand-red/40 bg-brand-red-soft px-3 py-1.5 text-sm text-brand-red-dark hover:bg-brand-red-soft"
 		>
 			Ver PDF
 		</a>
@@ -217,7 +217,7 @@
 			<button
 				type="button"
 				onclick={() => (showPago = true)}
-				class="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+				class="rounded-md bg-brand-red px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-red-dark"
 			>
 				Registrar pago
 			</button>
@@ -380,7 +380,7 @@
 					</button>
 					<button
 						type="submit"
-						class="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+						class="btn-brand"
 					>
 						Guardar pago
 					</button>

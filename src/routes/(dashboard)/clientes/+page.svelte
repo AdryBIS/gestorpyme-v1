@@ -1,4 +1,4 @@
-<script>
+﻿<script>
 	import { enhance } from '$app/forms';
 	import { goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -120,13 +120,13 @@
 
 <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 	<div>
-		<h1 class="text-2xl font-semibold text-slate-900">Clientes</h1>
+		<h1 class="text-2xl font-semibold text-brand-ink">Clientes</h1>
 		<p class="mt-1 text-sm text-slate-600">Administra tu cartera. Los desactivados se pueden reactivar.</p>
 	</div>
 	<button
 		type="button"
 		onclick={abrirCrear}
-		class="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+		class="btn-brand"
 	>
 		+ Nuevo cliente
 	</button>

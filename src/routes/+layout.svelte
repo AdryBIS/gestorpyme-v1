@@ -31,18 +31,31 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
-	<title>GestorPyme</title>
+	<title>Norte Macha · Gestor</title>
 </svelte:head>
 
 <ClerkProvider {publishableKey}>
 	{#if isBareLayout}
 		{@render children()}
 	{:else}
-		<div class="flex min-h-screen bg-slate-100 text-slate-900">
-			<aside class="flex w-60 flex-col border-r border-slate-200 bg-slate-900 text-slate-100">
-				<div class="border-b border-slate-700 px-5 py-6">
-					<p class="text-lg font-semibold tracking-tight">GestorPyme</p>
-					<p class="text-xs text-slate-400">Gestión para PyMEs</p>
+		<div class="flex min-h-screen bg-brand-cream text-brand-ink">
+			<aside
+				class="flex w-64 flex-col border-r border-white/10 bg-brand-black text-white"
+			>
+				<div class="border-b border-white/10 px-4 py-5">
+					<div class="flex items-center gap-3">
+						<img
+							src="/logo-despacho.jpg"
+							alt="Norte Macha"
+							class="h-12 w-12 rounded-md object-cover ring-1 ring-brand-red/60"
+						/>
+						<div class="min-w-0">
+							<p class="truncate text-sm font-semibold tracking-wide uppercase">
+								Norte Macha
+							</p>
+							<p class="truncate text-xs text-brand-cyan">Salsa Macha · Gestión</p>
+						</div>
+					</div>
 				</div>
 				<nav class="flex flex-1 flex-col gap-1 p-3">
 					{#each navItems as item}
@@ -51,49 +64,45 @@
 							class="rounded-md px-3 py-2 text-sm transition {page.url.pathname.startsWith(
 								item.href
 							)
-								? 'bg-slate-700 text-white'
-								: 'text-slate-300 hover:bg-slate-800 hover:text-white'}"
+								? 'bg-brand-red text-white shadow-sm shadow-brand-red/30'
+								: 'text-white/70 hover:bg-white/5 hover:text-white'}"
 						>
 							{item.label}
 						</a>
 					{/each}
 				</nav>
+				<div class="border-t border-white/10 px-4 py-3 text-[11px] text-white/40">
+					Artesanal · Chihuahua
+				</div>
 			</aside>
 
 			<div class="flex min-w-0 flex-1 flex-col">
 				<header
-					class="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3"
+					class="flex items-center justify-between border-b border-brand-stone bg-white/90 px-6 py-3 backdrop-blur"
 				>
 					<div class="flex items-center gap-3">
 						{#if photoUrl}
 							<img
 								src={photoUrl}
 								alt="Foto de {displayName}"
-								class="h-9 w-9 rounded-full object-cover"
+								class="h-9 w-9 rounded-full object-cover ring-2 ring-brand-red/30"
 							/>
 						{:else}
 							<div
-								class="flex h-9 w-9 items-center justify-center rounded-full bg-slate-200 text-sm font-medium text-slate-600"
+								class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-red text-sm font-medium text-white"
 							>
 								{displayName.slice(0, 1).toUpperCase()}
 							</div>
 						{/if}
 						<div>
 							<p class="text-sm font-medium">{displayName}</p>
-							<p class="text-xs text-slate-500">Sesión activa</p>
+							<p class="text-xs text-brand-muted">Sesión activa</p>
 						</div>
 					</div>
 
-					<SignOutButton
-						redirectUrl="/sign-in"
-						asChild={true}
-					>
+					<SignOutButton redirectUrl="/sign-in" asChild={true}>
 						{#snippet children({ signOut })}
-							<button
-								type="button"
-								onclick={signOut}
-								class="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
-							>
+							<button type="button" onclick={signOut} class="btn-brand-ghost">
 								Cerrar sesión
 							</button>
 						{/snippet}

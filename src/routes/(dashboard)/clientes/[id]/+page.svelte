@@ -1,4 +1,4 @@
-<script>
+﻿<script>
 	import { enhance } from '$app/forms';
 
 	let { data } = $props();
@@ -37,7 +37,7 @@
 <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
 	<div>
 		<a href="/clientes" class="text-sm text-slate-500 hover:text-slate-800">← Volver a clientes</a>
-		<h1 class="mt-2 text-2xl font-semibold text-slate-900">{cliente.nombre}</h1>
+		<h1 class="mt-2 text-2xl font-semibold text-brand-ink">{cliente.nombre}</h1>
 		<p class="mt-1 text-sm text-slate-600">
 			{cliente.empresa || 'Sin empresa'} · {cliente.activo ? 'Activo' : 'Inactivo'}
 		</p>
@@ -72,7 +72,7 @@
 <div class="mb-6 grid gap-4 sm:grid-cols-3">
 	<div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
 		<p class="text-xs font-medium tracking-wide text-slate-500 uppercase">Total facturado</p>
-		<p class="mt-2 text-2xl font-semibold text-slate-900">{money(kpis.totalFacturado)}</p>
+		<p class="mt-2 text-2xl font-semibold text-brand-ink">{money(kpis.totalFacturado)}</p>
 	</div>
 	<div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
 		<p class="text-xs font-medium tracking-wide text-slate-500 uppercase">Total cobrado</p>

@@ -1,4 +1,4 @@
-/** @param {number} n */
+﻿/** @param {number} n */
 function formatMXN(n) {
 	return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n ?? 0);
 }
@@ -59,7 +59,7 @@ export function templateCotizacionEnviada({
 		: '';
 
 	const notasHtml = cotizacion.notas
-		? `<div style="background:#f9fafb;border-left:3px solid #4F46E5;padding:12px 16px;margin-top:16px;"><p style="margin:0;font-size:13px;color:#374151;">${esc(
+		? `<div style="background:#f9fafb;border-left:3px solid #e11d2e;padding:12px 16px;margin-top:16px;"><p style="margin:0;font-size:13px;color:#374151;">${esc(
 				cotizacion.notas
 			)}</p></div>`
 		: '';
@@ -68,7 +68,7 @@ export function templateCotizacionEnviada({
 <html lang="es">
 <body style="font-family:Arial,sans-serif;background:#f9fafb;margin:0;padding:20px;">
   <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
-    <div style="background:#4F46E5;padding:24px 32px;">
+    <div style="background:#e11d2e;padding:24px 32px;">
       <h1 style="color:#ffffff;margin:0;font-size:22px;">Cotización ${esc(cotizacion.numero)}</h1>
     </div>
     <div style="padding:32px;">
@@ -88,14 +88,14 @@ export function templateCotizacionEnviada({
       <div style="text-align:right;margin-top:16px;padding:16px;background:#eef2ff;border-radius:6px;">
         <p style="margin:4px 0;color:#6b7280;font-size:13px;">Subtotal: ${formatMXN(cotizacion.subtotal)}</p>
         <p style="margin:4px 0;color:#6b7280;font-size:13px;">IVA (16%): ${formatMXN(cotizacion.iva)}</p>
-        <p style="margin:0;color:#4F46E5;font-size:20px;font-weight:bold;">Total: ${formatMXN(cotizacion.total)}</p>
+        <p style="margin:0;color:#e11d2e;font-size:20px;font-weight:bold;">Total: ${formatMXN(cotizacion.total)}</p>
       </div>
       ${vencimientoHtml}
       ${notasHtml}
       <div style="text-align:center;margin-top:28px;">
         ${
 					verUrl
-						? `<a href="${esc(verUrl)}" style="display:inline-block;background:#4F46E5;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:bold;margin:4px;">
+						? `<a href="${esc(verUrl)}" style="display:inline-block;background:#e11d2e;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:bold;margin:4px;">
           Ver cotización
         </a>`
 						: ''
@@ -104,7 +104,7 @@ export function templateCotizacionEnviada({
 					contactoEmail
 						? `<a href="mailto:${esc(contactoEmail)}?subject=${esc(
 								`Respuesta a cotización ${cotizacion.numero}`
-							)}" style="display:inline-block;background:#ffffff;color:#4F46E5;border:1px solid #4F46E5;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:bold;margin:4px;">
+							)}" style="display:inline-block;background:#ffffff;color:#e11d2e;border:1px solid #e11d2e;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:bold;margin:4px;">
           Contactar al despacho
         </a>`
 						: ''
@@ -146,7 +146,7 @@ export function templateCotizacionAprobada({ cliente, cotizacion, contactoEmail 
 <html lang="es">
 <body style="font-family:Arial,sans-serif;background:#f9fafb;margin:0;padding:20px;">
   <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
-    <div style="background:#059669;padding:24px 32px;">
+    <div style="background:#0e7490;padding:24px 32px;">
       <h1 style="color:#ffffff;margin:0;font-size:22px;">¡Cotización aprobada!</h1>
     </div>
     <div style="padding:32px;">
@@ -156,7 +156,7 @@ export function templateCotizacionAprobada({ cliente, cotizacion, contactoEmail 
 			)}</strong> ha sido aprobada. Su proyecto ya está en marcha con nuestro equipo.</p>
       <div style="text-align:center;padding:20px;background:#ecfdf5;border-radius:8px;margin:20px 0;">
         <p style="margin:0;color:#065f46;font-size:13px;">Monto aprobado</p>
-        <p style="margin:8px 0 0;color:#059669;font-size:26px;font-weight:bold;">${formatMXN(
+        <p style="margin:8px 0 0;color:#0e7490;font-size:26px;font-weight:bold;">${formatMXN(
 					cotizacion.total
 				)}</p>
       </div>
@@ -167,7 +167,7 @@ export function templateCotizacionAprobada({ cliente, cotizacion, contactoEmail 
 					? `<div style="text-align:center;margin-top:24px;">
         <a href="mailto:${esc(contactoEmail)}?subject=${esc(
 							`Seguimiento cotización ${cotizacion.numero}`
-						)}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:bold;">
+						)}" style="display:inline-block;background:#0e7490;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:bold;">
           Contactar al despacho
         </a>
       </div>`

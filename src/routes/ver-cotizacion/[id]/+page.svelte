@@ -1,4 +1,4 @@
-<script>
+﻿<script>
 	let { data } = $props();
 	const cot = $derived(data.cotizacion);
 
@@ -18,12 +18,18 @@
 	}
 </script>
 
-<div class="min-h-screen bg-slate-100 px-4 py-10">
-	<div class="mx-auto max-w-2xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-		<div class="bg-indigo-600 px-6 py-5 text-white">
-			<p class="text-sm text-indigo-100">{data.despachoNombre}</p>
+<div class="min-h-screen bg-brand-black px-4 py-10">
+	<div class="mx-auto max-w-2xl overflow-hidden rounded-lg border border-white/10 bg-white shadow-2xl shadow-brand-red/20">
+		<div class="bg-brand-black px-6 py-5 text-white">
+			<div class="mb-3 flex items-center gap-3">
+				<img src="/logo-despacho.jpg" alt="" class="h-12 w-12 rounded-md object-cover ring-1 ring-brand-red/50" />
+				<div>
+					<p class="text-xs tracking-wide text-brand-cyan uppercase">Artesanal</p>
+					<p class="text-sm font-semibold text-white">{data.despachoNombre}</p>
+				</div>
+			</div>
 			<h1 class="mt-1 text-2xl font-semibold">Cotización {cot.numero}</h1>
-			<p class="mt-1 text-sm text-indigo-100">Fecha: {formatFecha(cot.fecha)}</p>
+			<p class="mt-1 text-sm text-white/70">Fecha: {formatFecha(cot.fecha)}</p>
 		</div>
 
 		<div class="space-y-6 px-6 py-6">
@@ -61,10 +67,10 @@
 				</table>
 			</section>
 
-			<div class="rounded-md bg-indigo-50 px-4 py-3 text-right">
+			<div class="rounded-md bg-brand-red-soft px-4 py-3 text-right">
 				<p class="text-sm text-slate-600">Subtotal: {money(cot.subtotal)}</p>
 				<p class="text-sm text-slate-600">IVA (16%): {money(cot.iva)}</p>
-				<p class="mt-1 text-xl font-bold text-indigo-700">Total: {money(cot.total)}</p>
+				<p class="mt-1 text-xl font-bold text-brand-red-dark">Total: {money(cot.total)}</p>
 			</div>
 
 			{#if cot.vencimiento}
@@ -78,7 +84,7 @@
 				</p>
 			{/if}
 			{#if cot.notas}
-				<div class="rounded-md border-l-4 border-indigo-500 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+				<div class="rounded-md border-l-4 border-brand-red bg-slate-50 px-4 py-3 text-sm text-slate-700">
 					{cot.notas}
 				</div>
 			{/if}
@@ -87,7 +93,7 @@
 				href={data.pdfUrl}
 				target="_blank"
 				rel="noopener"
-				class="inline-flex rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+				class="inline-flex rounded-md bg-brand-red px-4 py-2 text-sm font-medium text-white hover:bg-brand-red-dark"
 			>
 				Descargar PDF
 			</a>

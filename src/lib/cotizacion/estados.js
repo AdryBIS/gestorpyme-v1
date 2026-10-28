@@ -11,14 +11,14 @@ export const TRANSICIONES = {
 	PAGADA: []
 };
 
-/** Colores Tailwind para badges (US-011) */
+/** Colores Tailwind para badges — alineados a paleta Norte Macha */
 export const BADGE_ESTADO = {
-	BORRADOR: 'bg-blue-100 text-blue-800',
-	ENVIADA: 'bg-amber-100 text-amber-800',
-	APROBADA: 'bg-green-100 text-green-800',
-	RECHAZADA: 'bg-red-100 text-red-800',
-	FACTURADA: 'bg-purple-100 text-purple-800',
-	PAGADA: 'bg-slate-200 text-slate-700'
+	BORRADOR: 'bg-brand-cyan-soft text-brand-cyan-dark',
+	ENVIADA: 'bg-amber-100 text-amber-900',
+	APROBADA: 'bg-emerald-100 text-emerald-800',
+	RECHAZADA: 'bg-brand-red-soft text-brand-red-dark',
+	FACTURADA: 'bg-stone-200 text-stone-800',
+	PAGADA: 'bg-neutral-200 text-neutral-700'
 };
 
 export const ESTADOS = Object.keys(TRANSICIONES);
