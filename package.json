@@ -35,9 +35,11 @@
 	"dependencies": {
 		"@prisma/client": "^6.19.3",
 		"@sveltejs/adapter-node": "^6.0.0",
+		"chart.js": "^4.6.1",
 		"dotenv": "^18.0.9",
 		"prisma": "^6.19.3",
 		"resend": "^6.34.1",
+		"svelte-chartjs": "^4.0.1",
 		"svelte-clerk": "^1.2.0",
 		"zod": "^4.6.7"
 	},
