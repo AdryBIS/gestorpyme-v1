@@ -3,10 +3,17 @@ import { PrismaClient } from '@prisma/client';
 const globalForPrisma = globalThis;
 
 /** @type {PrismaClient} */
-export const prisma = globalForPrisma.prisma ?? new PrismaClient();
+export const prisma =
+	globalForPrisma.prisma ??
+	new PrismaClient({
+		// Con pooler de Supabase: 1 conexión por proceso evita saturar el límite
+		datasources: {
+			db: {
+				url: process.env.DATABASE_URL
+			}
+		}
+	});
 
-if (process.env.NODE_ENV !== 'production') {
-	globalForPrisma.prisma = prisma;
-}
+globalForPrisma.prisma = prisma;
 
 export default prisma;
