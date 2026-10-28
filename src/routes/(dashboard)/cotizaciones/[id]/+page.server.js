@@ -10,6 +10,17 @@ function toNumber(value) {
 	return Number(value);
 }
 
+/**
+ * @param {string} cotizacionId
+ */
+async function sumaPagos(cotizacionId) {
+	const agg = await prisma.pago.aggregate({
+		where: { cotizacionId },
+		_sum: { monto: true }
+	});
+	return toNumber(agg._sum.monto);
+}
+
 export async function load({ params, depends }) {
 	depends('app:cotizacion:' + params.id);
 
@@ -145,14 +156,12 @@ export const actions = {
 			});
 		}
 
-		const cotizacion = await prisma.cotizacion.findUnique({
-			where: { id: params.id },
-			include: { pagos: true }
-		});
+		const cotizacion = await prisma.cotizacion.findUnique({ where: { id: params.id } });
 		if (!cotizacion) return fail(404, { error: 'Cotización no encontrada' });
 
-		const pagado = cotizacion.pagos.reduce((acc, p) => acc + toNumber(p.monto), 0);
-		const pendiente = Math.max(0, toNumber(cotizacion.total) - pagado);
+		const pagadoActual = await sumaPagos(params.id);
+		const total = toNumber(cotizacion.total);
+		const pendiente = Math.max(0, total - pagadoActual);
 
 		if (parsed.data.monto > pendiente + 0.001) {
 			return fail(400, {
@@ -172,8 +181,10 @@ export const actions = {
 			}
 		});
 
-		const nuevoPagado = pagado + parsed.data.monto;
-		if (nuevoPagado >= toNumber(cotizacion.total) - 0.001 && cotizacion.estado === 'FACTURADA') {
+		const nuevoPagado = await sumaPagos(params.id);
+		const saldoPendiente = Math.max(0, total - nuevoPagado);
+
+		if (nuevoPagado >= total - 0.001 && cotizacion.estado !== 'PAGADA') {
 			await prisma.$transaction(async (tx) => {
 				await tx.cotizacion.update({
 					where: { id: params.id },
@@ -184,12 +195,49 @@ export const actions = {
 						cotizacionId: params.id,
 						estadoAnterior: cotizacion.estado,
 						estadoNuevo: 'PAGADA',
-						nota: 'Marcada como pagada al completar pagos'
+						nota: 'Marcada como pagada al completar la suma de pagos'
 					}
 				});
 			});
 		}
 
-		return { success: true, flash: 'Pago registrado correctamente' };
+		return {
+			success: true,
+			flash: 'Pago registrado correctamente',
+			saldoPendiente
+		};
+	},
+
+	eliminarPago: async ({ request, params }) => {
+		const formData = await request.formData();
+		const pagoId = String(formData.get('pagoId') ?? '');
+
+		const cotizacion = await prisma.cotizacion.findUnique({ where: { id: params.id } });
+		if (!cotizacion) return fail(404, { error: 'Cotización no encontrada' });
+
+		if (cotizacion.estado === 'PAGADA') {
+			return fail(400, {
+				action: 'eliminarPago',
+				error: 'No se pueden eliminar pagos de una cotización PAGADA'
+			});
+		}
+
+		const pago = await prisma.pago.findFirst({
+			where: { id: pagoId, cotizacionId: params.id }
+		});
+		if (!pago) {
+			return fail(404, { action: 'eliminarPago', error: 'Pago no encontrado' });
+		}
+
+		await prisma.pago.delete({ where: { id: pagoId } });
+
+		const nuevoPagado = await sumaPagos(params.id);
+		const saldoPendiente = Math.max(0, toNumber(cotizacion.total) - nuevoPagado);
+
+		return {
+			success: true,
+			flash: 'Pago eliminado correctamente',
+			saldoPendiente
+		};
 	}
 };

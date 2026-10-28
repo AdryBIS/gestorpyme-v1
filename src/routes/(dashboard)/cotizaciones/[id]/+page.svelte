@@ -6,17 +6,29 @@
 	let { data, form } = $props();
 
 	let showPago = $state(false);
+	let confirmDelete = $state(false);
+	/** @type {string | null} */
+	let pagoAEliminar = $state(null);
 	let flash = $state('');
 
 	const cot = $derived(data.cotizacion);
 	const resumen = $derived(data.resumenPagos);
 	const siguientes = $derived(transicionesDesde(cot.estado));
 	const erroresPago = $derived(form?.action === 'registrarPago' ? (form.errors ?? {}) : {});
+	const puedeEliminarPagos = $derived(cot.estado !== 'PAGADA');
+
+	const colorPendiente = $derived.by(() => {
+		if (resumen.pendiente <= 0) return 'text-emerald-700';
+		if (resumen.pendiente < resumen.total) return 'text-amber-700';
+		return 'text-red-700';
+	});
 
 	$effect(() => {
 		if (form?.success && form.flash) {
 			flash = form.flash;
 			showPago = false;
+			confirmDelete = false;
+			pagoAEliminar = null;
 			invalidate('app:cotizacion:' + cot.id);
 			const t = setTimeout(() => (flash = ''), 4000);
 			return () => clearTimeout(t);
@@ -50,6 +62,12 @@
 			month: 'short',
 			day: 'numeric'
 		});
+	}
+
+	/** @param {string} id */
+	function pedirEliminar(id) {
+		pagoAEliminar = id;
+		confirmDelete = true;
 	}
 
 	const hoy = new Date().toISOString().slice(0, 10);
@@ -116,7 +134,7 @@
 <div class="mb-6 grid gap-4 lg:grid-cols-3">
 	<section class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
 		<h2 class="mb-4 text-lg font-semibold">Detalle</h2>
-		<dl class="grid gap-3 sm:grid-cols-2 text-sm">
+		<dl class="grid gap-3 text-sm sm:grid-cols-2">
 			<div>
 				<dt class="text-xs font-medium text-slate-500 uppercase">Fecha</dt>
 				<dd class="mt-1">{formatFechaCorta(cot.fecha)}</dd>
@@ -194,21 +212,34 @@
 			</p>
 			<p class="flex justify-between border-t border-slate-100 pt-2">
 				<span class="text-slate-500">Pendiente</span>
-				<span class="font-semibold text-amber-700">{money(resumen.pendiente)}</span>
+				<span class="font-semibold {colorPendiente}">{money(resumen.pendiente)}</span>
 			</p>
 		</div>
 
 		<ul class="space-y-2 text-sm">
 			{#each cot.pagos as pago}
 				<li class="rounded-md border border-slate-100 px-3 py-2">
-					<div class="flex justify-between font-medium">
-						<span>{money(pago.monto)}</span>
-						<span class="text-xs text-slate-500">{pago.metodo}</span>
+					<div class="flex items-start justify-between gap-2">
+						<div>
+							<div class="flex justify-between gap-3 font-medium">
+								<span>{money(pago.monto)}</span>
+								<span class="text-xs font-normal text-slate-500">{pago.metodo}</span>
+							</div>
+							<p class="text-xs text-slate-500">{formatFechaCorta(pago.fecha)}</p>
+							{#if pago.referencia}
+								<p class="text-xs text-slate-400">Ref: {pago.referencia}</p>
+							{/if}
+						</div>
+						{#if puedeEliminarPagos}
+							<button
+								type="button"
+								onclick={() => pedirEliminar(pago.id)}
+								class="shrink-0 rounded border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50"
+							>
+								Eliminar
+							</button>
+						{/if}
 					</div>
-					<p class="text-xs text-slate-500">{formatFechaCorta(pago.fecha)}</p>
-					{#if pago.referencia}
-						<p class="text-xs text-slate-400">Ref: {pago.referencia}</p>
-					{/if}
 				</li>
 			{:else}
 				<li class="text-slate-500">Sin pagos registrados.</li>
@@ -271,7 +302,7 @@
 				{/if}
 
 				<div>
-					<label class="mb-1 block text-sm font-medium" for="monto">Monto</label>
+					<label class="mb-1 block text-sm font-medium" for="monto">Monto (MXN)</label>
 					<input
 						id="monto"
 						name="monto"
@@ -332,6 +363,50 @@
 						Guardar pago
 					</button>
 				</div>
+			</form>
+		</div>
+	</div>
+{/if}
+
+{#if confirmDelete && pagoAEliminar}
+	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+		<div class="w-full max-w-sm rounded-lg bg-white p-5 shadow-xl">
+			<h3 class="text-lg font-semibold text-slate-900">Eliminar pago</h3>
+			<p class="mt-2 text-sm text-slate-600">
+				¿Seguro que deseas eliminar este pago? Esta acción no se puede deshacer.
+			</p>
+			<form
+				method="POST"
+				action="?/eliminarPago"
+				class="mt-5 flex justify-end gap-2"
+				use:enhance={() => {
+					return async ({ result, update }) => {
+						await update();
+						if (result.type === 'success') {
+							confirmDelete = false;
+							pagoAEliminar = null;
+							await invalidate('app:cotizacion:' + cot.id);
+						}
+					};
+				}}
+			>
+				<input type="hidden" name="pagoId" value={pagoAEliminar} />
+				<button
+					type="button"
+					onclick={() => {
+						confirmDelete = false;
+						pagoAEliminar = null;
+					}}
+					class="rounded-md border border-slate-300 px-4 py-2 text-sm"
+				>
+					Cancelar
+				</button>
+				<button
+					type="submit"
+					class="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+				>
+					Eliminar
+				</button>
 			</form>
 		</div>
 	</div>

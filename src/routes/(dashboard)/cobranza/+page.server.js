@@ -1,0 +1,98 @@
+import { fail } from '@sveltejs/kit';
+import prisma from '#lib/prisma.js';
+import { enviarRecordatorioCobranza } from '#lib/email/enviarRecordatorio.js';
+
+/** @param {import('@prisma/client').Decimal | number | string | null | undefined} value */
+function toNumber(value) {
+	if (value == null) return 0;
+	return Number(value);
+}
+
+/** @param {Date} desde */
+function diasDesde(desde) {
+	const ms = Date.now() - new Date(desde).getTime();
+	return Math.max(0, Math.floor(ms / (1000 * 60 * 60 * 24)));
+}
+
+export async function load({ depends }) {
+	depends('app:cobranza');
+
+	const cotizaciones = await prisma.cotizacion.findMany({
+		where: { estado: { in: ['APROBADA', 'FACTURADA'] } },
+		include: { cliente: true, pagos: true }
+	});
+
+	const filas = cotizaciones
+		.map((cot) => {
+			const total = toNumber(cot.total);
+			const pagado = cot.pagos.reduce((acc, p) => acc + toNumber(p.monto), 0);
+			const saldoPendiente = Math.max(0, total - pagado);
+			const diasTranscurridos = diasDesde(cot.fecha);
+			return {
+				id: cot.id,
+				numero: cot.numero,
+				estado: cot.estado,
+				fecha: cot.fecha.toISOString(),
+				total,
+				pagado,
+				saldoPendiente,
+				diasTranscurridos,
+				clienteId: cot.clienteId,
+				clienteNombre: cot.cliente?.nombre ?? '—',
+				clienteCorreo: cot.cliente?.correo ?? '',
+				clienteEmpresa: cot.cliente?.empresa ?? null
+			};
+		})
+		.filter((f) => f.saldoPendiente > 0)
+		.sort((a, b) => b.diasTranscurridos - a.diasTranscurridos);
+
+	const carteraPendiente = filas.reduce((acc, f) => acc + f.saldoPendiente, 0);
+
+	return { filas, carteraPendiente };
+}
+
+export const actions = {
+	enviarRecordatorio: async ({ request }) => {
+		const formData = await request.formData();
+		const cotizacionId = String(formData.get('cotizacionId') ?? '');
+
+		const cotizacion = await prisma.cotizacion.findUnique({
+			where: { id: cotizacionId },
+			include: { cliente: true, pagos: true }
+		});
+
+		if (!cotizacion || !cotizacion.cliente) {
+			return fail(404, { error: 'Cotización o cliente no encontrado' });
+		}
+
+		const total = toNumber(cotizacion.total);
+		const pagado = cotizacion.pagos.reduce((acc, p) => acc + toNumber(p.monto), 0);
+		const saldoPendiente = Math.max(0, total - pagado);
+
+		if (saldoPendiente <= 0) {
+			return fail(400, { error: 'Esta cotización no tiene saldo pendiente' });
+		}
+
+		const result = await enviarRecordatorioCobranza({
+			clienteNombre: cotizacion.cliente.nombre,
+			clienteCorreo: cotizacion.cliente.correo,
+			numero: cotizacion.numero,
+			saldoPendiente,
+			diasTranscurridos: diasDesde(cotizacion.fecha)
+		});
+
+		if (!result.sent) {
+			return fail(400, {
+				error:
+					result.reason === 'missing_env'
+						? 'Configura RESEND_API_KEY y FROM_EMAIL para enviar recordatorios'
+						: `No se pudo enviar el correo (${result.reason})`
+			});
+		}
+
+		return {
+			success: true,
+			flash: `Recordatorio enviado a ${cotizacion.cliente.correo}`
+		};
+	}
+};
