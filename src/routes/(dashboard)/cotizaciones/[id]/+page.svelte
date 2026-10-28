@@ -1,7 +1,11 @@
 ﻿<script>
 	import { enhance } from '$app/forms';
 	import { invalidate } from '$app/navigation';
-	import { BADGE_ESTADO, transicionesDesde } from '#lib/cotizacion/estados.js';
+	import {
+		BADGE_ESTADO,
+		transicionesDesde,
+		puedeRegistrarPago
+	} from '#lib/cotizacion/estados.js';
 
 	let { data, form } = $props();
 
@@ -16,6 +20,7 @@
 	const siguientes = $derived(transicionesDesde(cot.estado));
 	const erroresPago = $derived(form?.action === 'registrarPago' ? (form.errors ?? {}) : {});
 	const puedeEliminarPagos = $derived(cot.estado !== 'PAGADA');
+	const puedePagar = $derived(puedeRegistrarPago(cot.estado) && resumen.pendiente > 0);
 
 	const colorPendiente = $derived.by(() => {
 		if (resumen.pendiente <= 0) return 'text-emerald-700';
@@ -214,13 +219,19 @@
 	<section class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
 		<div class="mb-4 flex items-center justify-between">
 			<h2 class="text-lg font-semibold">Pagos</h2>
-			<button
-				type="button"
-				onclick={() => (showPago = true)}
-				class="rounded-md bg-brand-red px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-red-dark"
-			>
-				Registrar pago
-			</button>
+			{#if puedePagar}
+				<button
+					type="button"
+					onclick={() => (showPago = true)}
+					class="rounded-md bg-brand-red px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-red-dark"
+				>
+					Registrar pago
+				</button>
+			{:else if cot.estado === 'PAGADA'}
+				<span class="text-xs text-slate-500">Liquidada</span>
+			{:else}
+				<span class="text-xs text-slate-500">Solo en APROBADA o FACTURADA</span>
+			{/if}
 		</div>
 
 		<div class="mb-4 space-y-2 text-sm">
@@ -313,13 +324,14 @@
 						if (result.type === 'success') {
 							showPago = false;
 							await invalidate('app:cotizacion:' + cot.id);
+							await invalidate('app:cobranza');
 						}
 					};
 				}}
 			>
-				{#if erroresPago.monto || erroresPago._form}
+				{#if erroresPago.monto || erroresPago.fecha || erroresPago._form}
 					<p class="rounded bg-red-50 px-3 py-2 text-sm text-red-700">
-						{erroresPago.monto || erroresPago._form}
+						{erroresPago.monto || erroresPago.fecha || erroresPago._form}
 					</p>
 				{/if}
 
@@ -331,6 +343,7 @@
 						type="number"
 						step="0.01"
 						min="0.01"
+						max={resumen.pendiente}
 						required
 						value={form?.values?.monto ?? ''}
 						class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
@@ -343,6 +356,7 @@
 						name="fecha"
 						type="date"
 						required
+						min={cot.fecha.slice(0, 10)}
 						value={form?.values?.fecha ?? hoy}
 						class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
 					/>

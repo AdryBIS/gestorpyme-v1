@@ -1,6 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import prisma from '#lib/prisma.js';
-import { puedeTransicionar } from '#lib/cotizacion/estados.js';
+import { puedeTransicionar, puedeRegistrarPago } from '#lib/cotizacion/estados.js';
 import { pagoSchema, zodErrorsToObject } from '#lib/validations/cotizacion.js';
 import { sendEmail } from '#lib/email.js';
 import {
@@ -216,9 +216,39 @@ export const actions = {
 		const cotizacion = await prisma.cotizacion.findUnique({ where: { id: params.id } });
 		if (!cotizacion) return fail(404, { error: 'Cotización no encontrada' });
 
+		if (!puedeRegistrarPago(cotizacion.estado)) {
+			return fail(400, {
+				action: 'registrarPago',
+				errors: {
+					_form: 'Solo se pueden registrar pagos en cotizaciones APROBADA o FACTURADA'
+				},
+				values
+			});
+		}
+
+		const fechaPago = parsed.data.fecha;
+		const fechaCot = cotizacion.fecha.toISOString().slice(0, 10);
+		if (fechaPago < fechaCot) {
+			return fail(400, {
+				action: 'registrarPago',
+				errors: {
+					fecha: `La fecha del pago no puede ser anterior a la cotización (${fechaCot})`
+				},
+				values
+			});
+		}
+
 		const pagadoActual = await sumaPagos(params.id);
 		const total = toNumber(cotizacion.total);
 		const pendiente = Math.max(0, total - pagadoActual);
+
+		if (pendiente <= 0) {
+			return fail(400, {
+				action: 'registrarPago',
+				errors: { monto: 'Esta cotización ya no tiene saldo pendiente' },
+				values
+			});
+		}
 
 		if (parsed.data.monto > pendiente + 0.001) {
 			return fail(400, {
@@ -241,7 +271,8 @@ export const actions = {
 		const nuevoPagado = await sumaPagos(params.id);
 		const saldoPendiente = Math.max(0, total - nuevoPagado);
 
-		if (nuevoPagado >= total - 0.001 && cotizacion.estado !== 'PAGADA') {
+		let flash = 'Pago registrado correctamente';
+		if (saldoPendiente <= 0.001 && cotizacion.estado !== 'PAGADA') {
 			const autor = await nombreUsuarioActual(locals);
 			await prisma.$transaction(async (tx) => {
 				await tx.cotizacion.update({
@@ -257,11 +288,12 @@ export const actions = {
 					}
 				});
 			});
+			flash = 'Pago registrado. La cotización quedó en PAGADA automáticamente.';
 		}
 
 		return {
 			success: true,
-			flash: 'Pago registrado correctamente',
+			flash,
 			saldoPendiente
 		};
 	},

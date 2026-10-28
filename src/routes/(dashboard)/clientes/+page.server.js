@@ -2,6 +2,21 @@ import { fail } from '@sveltejs/kit';
 import prisma from '#lib/prisma.js';
 import { clienteSchema, parseClienteForm, zodErrorsToObject } from '#lib/validations/cliente.js';
 
+/**
+ * @param {string} nombre
+ * @param {string | null} [excludeId]
+ */
+async function nombreYaExiste(nombre, excludeId = null) {
+	const normalizado = nombre.trim().toLowerCase();
+	const candidatos = await prisma.cliente.findMany({
+		select: { id: true, nombre: true }
+	});
+	return candidatos.some(
+		(c) =>
+			c.id !== excludeId && c.nombre.trim().toLowerCase() === normalizado
+	);
+}
+
 export async function load({ depends, url }) {
 	depends('app:clientes');
 
@@ -33,6 +48,16 @@ export const actions = {
 
 		if (!parsed.success) {
 			return fail(400, { action: 'crear', errors: zodErrorsToObject(parsed.error), values });
+		}
+
+		if (await nombreYaExiste(parsed.data.nombre)) {
+			return fail(400, {
+				action: 'crear',
+				errors: {
+					nombre: 'Ya existe un cliente con este nombre. Usa un nombre distinto para distinguirlos.'
+				},
+				values
+			});
 		}
 
 		try {
@@ -97,6 +122,16 @@ export const actions = {
 			return fail(400, {
 				action: 'editar',
 				errors: zodErrorsToObject(parsed.error),
+				values: { ...values, id }
+			});
+		}
+
+		if (await nombreYaExiste(parsed.data.nombre, id)) {
+			return fail(400, {
+				action: 'editar',
+				errors: {
+					nombre: 'Ya existe otro cliente con este nombre. Usa un nombre distinto.'
+				},
 				values: { ...values, id }
 			});
 		}

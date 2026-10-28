@@ -34,6 +34,7 @@
 	const iva = $derived(Number((subtotal * IVA_TASA).toFixed(2)));
 	const total = $derived(Number((subtotal + iva).toFixed(2)));
 	const errores = $derived(form?.errors ?? {});
+	let enviando = $state(false);
 
 	function agregarConcepto() {
 		conceptos = [...conceptos, { descripcion: '', cantidad: 1, precioUnitario: 0 }];
@@ -63,7 +64,18 @@
 	<div class="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{errores._form}</div>
 {/if}
 
-<form method="POST" action="?/guardar" use:enhance class="space-y-6">
+<form
+	method="POST"
+	action="?/guardar"
+	class="space-y-6"
+	use:enhance={() => {
+		enviando = true;
+		return async ({ update }) => {
+			await update();
+			enviando = false;
+		};
+	}}
+>
 	<input type="hidden" name="conceptos" value={JSON.stringify(conceptos)} />
 
 	<section class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
@@ -106,30 +118,37 @@
 			</div>
 
 			<div>
-				<label class="mb-1 block text-sm font-medium text-slate-700" for="vencimiento"
-					>Vencimiento</label
-				>
+				<label class="mb-1 block text-sm font-medium text-slate-700" for="vencimiento">
+					Vencimiento <span class="text-red-500">*</span>
+				</label>
 				<input
 					id="vencimiento"
 					name="vencimiento"
 					type="date"
+					required
 					bind:value={vencimiento}
 					class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
 				/>
+				{#if errores.vencimiento}
+					<p class="mt-1 text-xs text-red-600">{errores.vencimiento}</p>
+				{/if}
 			</div>
 
 			<div>
 				<label class="mb-1 block text-sm font-medium text-slate-700" for="fechaInicioEstimada">
-					Inicio estimado
+					Inicio estimado <span class="text-red-500">*</span>
 				</label>
 				<input
 					id="fechaInicioEstimada"
 					name="fechaInicioEstimada"
 					type="date"
+					required
 					bind:value={fechaInicioEstimada}
 					class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
 				/>
-				<p class="mt-1 text-xs text-slate-500">Opcional · se usa en el correo de aprobación</p>
+				{#if errores.fechaInicioEstimada}
+					<p class="mt-1 text-xs text-red-600">{errores.fechaInicioEstimada}</p>
+				{/if}
 			</div>
 
 			<div class="sm:col-span-2">
@@ -181,15 +200,23 @@
 									placeholder="Descripción"
 									class="w-full rounded border border-slate-300 px-2 py-1.5"
 								/>
+								{#if errores[`conceptos.${i}.descripcion`]}
+									<p class="mt-1 text-xs text-red-600">
+										{errores[`conceptos.${i}.descripcion`]}
+									</p>
+								{/if}
 							</td>
 							<td class="px-3 py-2">
 								<input
 									type="number"
-									min="0.01"
-									step="0.01"
+									min="1"
+									step="1"
 									bind:value={concepto.cantidad}
 									class="w-full rounded border border-slate-300 px-2 py-1.5"
 								/>
+								{#if errores[`conceptos.${i}.cantidad`]}
+									<p class="mt-1 text-xs text-red-600">{errores[`conceptos.${i}.cantidad`]}</p>
+								{/if}
 							</td>
 							<td class="px-3 py-2">
 								<input
@@ -239,7 +266,8 @@
 			type="submit"
 			name="intent"
 			value="borrador"
-			class="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+			disabled={enviando}
+			class="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-60"
 		>
 			Guardar borrador
 		</button>
@@ -247,9 +275,10 @@
 			type="submit"
 			name="intent"
 			value="enviar"
-			class="btn-brand"
+			class="btn-brand disabled:opacity-60"
+			disabled={enviando}
 		>
-			Enviar al cliente
+			{enviando ? 'Guardando…' : 'Enviar al cliente'}
 		</button>
 	</div>
 </form>

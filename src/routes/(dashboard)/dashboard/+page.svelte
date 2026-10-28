@@ -22,7 +22,7 @@
 		{
 			label: 'Facturado del mes',
 			value: money(data.totalFacturado),
-			hint: 'Cotizaciones no borrador',
+			hint: 'Solo FACTURADA / PAGADA',
 			icon: '💰',
 			tone: 'bg-brand-red-soft text-brand-red-dark'
 		},

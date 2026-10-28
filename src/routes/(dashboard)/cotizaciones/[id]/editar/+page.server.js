@@ -143,10 +143,8 @@ export const actions = {
 						clienteId: data.clienteId,
 						estado,
 						fecha: new Date(data.fecha),
-						vencimiento: data.vencimiento ? new Date(data.vencimiento) : null,
-						fechaInicioEstimada: data.fechaInicioEstimada
-							? new Date(data.fechaInicioEstimada)
-							: null,
+						vencimiento: new Date(data.vencimiento),
+						fechaInicioEstimada: new Date(data.fechaInicioEstimada),
 						subtotal,
 						iva,
 						total,

@@ -20,7 +20,10 @@ export const clienteSchema = z.object({
 		.string()
 		.trim()
 		.optional()
-		.transform((v) => (v ? v : null)),
+		.transform((v) => (v ? v.replace(/[\s\-()]/g, '') : null))
+		.refine((v) => v === null || /^\d{10}$/.test(v), {
+			message: 'El teléfono debe tener exactamente 10 dígitos (solo números)'
+		}),
 	direccion: z
 		.string()
 		.trim()

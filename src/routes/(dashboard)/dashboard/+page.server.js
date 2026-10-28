@@ -33,8 +33,12 @@ export async function load() {
 	// Menos consultas en paralelo = menos presión al pooler de Supabase
 	const [cotizacionesMes, pagos6Meses, groupEstados, ultimasRaw, cotsPendientes] =
 		await Promise.all([
+			// Solo cotizaciones ya facturadas (o pagadas) del mes
 			prisma.cotizacion.findMany({
-				where: { estado: { not: 'BORRADOR' }, creadoEn: { gte: inicioMes } },
+				where: {
+					estado: { in: ['FACTURADA', 'PAGADA'] },
+					fecha: { gte: inicioMes }
+				},
 				select: { total: true }
 			}),
 			prisma.pago.findMany({

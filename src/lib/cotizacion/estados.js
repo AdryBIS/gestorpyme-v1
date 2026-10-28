@@ -5,11 +5,15 @@ export const TRANSICIONES = {
 	BORRADOR: ['ENVIADA', 'RECHAZADA'],
 	ENVIADA: ['APROBADA', 'RECHAZADA', 'BORRADOR'],
 	APROBADA: ['FACTURADA', 'RECHAZADA'],
-	// Excel US-010: Rechazada y Pagada no cambian de estado
-	RECHAZADA: [],
-	FACTURADA: ['PAGADA'],
+	// Tras rechazo se puede reabrir como borrador
+	RECHAZADA: ['BORRADOR'],
+	// PAGADA solo automática al completar pagos (no manual)
+	FACTURADA: [],
 	PAGADA: []
 };
+
+/** Estados en los que se puede registrar un pago */
+export const ESTADOS_PAGABLES = /** @type {const} */ (['APROBADA', 'FACTURADA']);
 
 /** Colores Tailwind para badges — alineados a paleta Norte Macha */
 export const BADGE_ESTADO = {
@@ -36,4 +40,11 @@ export function puedeTransicionar(desde, hacia) {
  */
 export function transicionesDesde(estado) {
 	return TRANSICIONES[estado] ?? [];
+}
+
+/**
+ * @param {string} estado
+ */
+export function puedeRegistrarPago(estado) {
+	return ESTADOS_PAGABLES.includes(/** @type {'APROBADA'|'FACTURADA'} */ (estado));
 }

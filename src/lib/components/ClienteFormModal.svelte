@@ -13,6 +13,7 @@
 
 	const titulo = $derived(mode === 'editar' ? 'Editar cliente' : 'Nuevo cliente');
 	const action = $derived(mode === 'editar' ? '?/editar' : '?/crear');
+	let enviando = $state(false);
 </script>
 
 {#if open}
@@ -35,8 +36,10 @@
 				action={action}
 				class="space-y-4 p-5"
 				use:enhance={() => {
+					enviando = true;
 					return async ({ result, update }) => {
 						await update({ reset: false });
+						enviando = false;
 						if (result.type === 'success') {
 							await invalidate('app:clientes');
 							onsuccess(result.data);
@@ -119,9 +122,15 @@
 					<input
 						id="telefono"
 						name="telefono"
+						type="tel"
+						inputmode="numeric"
+						pattern="[0-9\\s\\-()]*"
+						maxlength="14"
+						placeholder="10 dígitos"
 						value={values.telefono ?? ''}
 						class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
 					/>
+					<p class="mt-1 text-xs text-slate-500">Solo números · 10 dígitos</p>
 					{#if errors.telefono}
 						<p class="mt-1 text-xs text-red-600">{errors.telefono}</p>
 					{/if}
@@ -164,11 +173,12 @@
 					>
 						Cancelar
 					</button>
-					<button
-						type="submit"
-						class="btn-brand"
-					>
-						{mode === 'editar' ? 'Guardar cambios' : 'Crear cliente'}
+					<button type="submit" class="btn-brand disabled:opacity-60" disabled={enviando}>
+						{enviando
+							? 'Guardando…'
+							: mode === 'editar'
+								? 'Guardar cambios'
+								: 'Crear cliente'}
 					</button>
 				</div>
 			</form>
