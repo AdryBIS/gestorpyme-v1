@@ -31,15 +31,18 @@ export async function load() {
 	const keyMesActual = keyMes(ahora);
 
 	// Menos consultas en paralelo = menos presión al pooler de Supabase
-	const [cotizacionesMes, pagos6Meses, groupEstados, ultimasRaw, cotsPendientes] =
+	const [cotizacionesAbiertasMes, pagos6Meses, groupEstados, ultimasRaw, cotsPendientes] =
 		await Promise.all([
-			// Solo cotizaciones ya facturadas (o pagadas) del mes
+			// Cotizado del mes: monto aún pendiente en cotizaciones abiertas del mes
 			prisma.cotizacion.findMany({
 				where: {
-					estado: { in: ['FACTURADA', 'PAGADA'] },
+					estado: { in: ['ENVIADA', 'APROBADA', 'FACTURADA'] },
 					fecha: { gte: inicioMes }
 				},
-				select: { total: true }
+				select: {
+					total: true,
+					pagos: { select: { monto: true } }
+				}
 			}),
 			prisma.pago.findMany({
 				where: { fecha: { gte: inicio6 } },
@@ -63,7 +66,10 @@ export async function load() {
 			})
 		]);
 
-	const totalFacturado = cotizacionesMes.reduce((s, c) => s + toNumber(c.total), 0);
+	const totalCotizado = cotizacionesAbiertasMes.reduce((s, c) => {
+		const pagado = c.pagos.reduce((sp, p) => sp + toNumber(p.monto), 0);
+		return s + Math.max(0, toNumber(c.total) - pagado);
+	}, 0);
 
 	const totalCobrado = pagos6Meses
 		.filter((p) => keyMes(new Date(p.fecha)) === keyMesActual)
@@ -130,7 +136,7 @@ export async function load() {
 		.slice(0, 3);
 
 	return {
-		totalFacturado,
+		totalCotizado,
 		totalCobrado,
 		carteraPendiente,
 		cotsActivas,

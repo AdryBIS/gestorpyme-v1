@@ -20,13 +20,6 @@
 
 	const kpis = $derived([
 		{
-			label: 'Facturado del mes',
-			value: money(data.totalFacturado),
-			hint: 'Solo FACTURADA / PAGADA',
-			icon: '💰',
-			tone: 'bg-brand-red-soft text-brand-red-dark'
-		},
-		{
 			label: 'Cobrado del mes',
 			value: money(data.totalCobrado),
 			hint: 'Pagos registrados',
@@ -46,6 +39,13 @@
 			hint: 'Enviada · Aprobada · Facturada',
 			icon: '📋',
 			tone: 'bg-stone-100 text-stone-800'
+		},
+		{
+			label: 'Cotizado del mes',
+			value: money(data.totalCotizado),
+			hint: 'Saldo pendiente en cotizaciones del mes',
+			icon: '💰',
+			tone: 'bg-brand-red-soft text-brand-red-dark'
 		}
 	]);
 </script>
