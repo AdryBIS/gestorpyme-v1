@@ -3,7 +3,10 @@ import prisma from '#lib/prisma.js';
 import { puedeTransicionar } from '#lib/cotizacion/estados.js';
 import { pagoSchema, zodErrorsToObject } from '#lib/validations/cotizacion.js';
 import { sendEmail } from '#lib/email.js';
-import { templateCotizacionEnviada } from '#lib/emailTemplates.js';
+import {
+	templateCotizacionEnviada,
+	templateCotizacionAprobada
+} from '#lib/emailTemplates.js';
 import { nombreUsuarioActual, notaConAutor } from '#lib/auth/usuarioActual.js';
 
 /** @param {import('@prisma/client').Decimal | number | string | null | undefined} value */
@@ -142,6 +145,29 @@ export const actions = {
 			const notaCorreo = ok
 				? `Correo enviado a ${cotizacion.cliente.correo}`
 				: `Error al enviar correo: ${emailError}`;
+			notaHistorial = nota ? `${nota} · ${notaCorreo}` : notaCorreo;
+		}
+
+		if (nuevoEstado === 'APROBADA' && cotizacion.cliente) {
+			const html = templateCotizacionAprobada({
+				cliente: { nombre: cotizacion.cliente.nombre },
+				cotizacion: {
+					numero: cotizacion.numero,
+					total: toNumber(cotizacion.total),
+					vencimiento: cotizacion.vencimiento
+				},
+				contactoEmail: process.env.FROM_EMAIL || null
+			});
+
+			const { ok, error: emailError } = await sendEmail({
+				to: cotizacion.cliente.correo,
+				subject: `Cotización ${cotizacion.numero} aprobada`,
+				html
+			});
+
+			const notaCorreo = ok
+				? `Correo de aprobación enviado a ${cotizacion.cliente.correo}`
+				: `Error al enviar correo de aprobación: ${emailError}`;
 			notaHistorial = nota ? `${nota} · ${notaCorreo}` : notaCorreo;
 		}
 

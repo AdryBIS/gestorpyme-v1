@@ -4,12 +4,20 @@
 	let { data, form } = $props();
 
 	let flash = $state('');
+	/** @type {null | (typeof data.filas)[number]} */
+	let preview = $state(null);
+	let enviando = $state(false);
 
 	$effect(() => {
 		if (form?.success && form.flash) {
 			flash = form.flash;
+			preview = null;
+			enviando = false;
 			const t = setTimeout(() => (flash = ''), 4000);
 			return () => clearTimeout(t);
+		}
+		if (form?.error) {
+			enviando = false;
 		}
 	});
 
@@ -32,6 +40,11 @@
 		if (dias > 30) return 'bg-red-50';
 		if (dias > 15) return 'bg-yellow-50';
 		return '';
+	}
+
+	/** @param {(typeof data.filas)[number]} fila */
+	function abrirPreview(fila) {
+		preview = fila;
 	}
 </script>
 
@@ -92,19 +105,13 @@
 						</td>
 						<td class="px-4 py-3 text-right font-medium">{fila.diasTranscurridos}</td>
 						<td class="px-4 py-3 text-right">
-							<form
-								method="POST"
-								action="?/enviarRecordatorio"
-								use:enhance
+							<button
+								type="button"
+								onclick={() => abrirPreview(fila)}
+								class="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 hover:bg-slate-50"
 							>
-								<input type="hidden" name="cotizacionId" value={fila.id} />
-								<button
-									type="submit"
-									class="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 hover:bg-slate-50"
-								>
-									Enviar recordatorio
-								</button>
-							</form>
+								Enviar recordatorio
+							</button>
 						</td>
 					</tr>
 				{:else}
@@ -118,3 +125,87 @@
 		</table>
 	</div>
 </div>
+
+{#if preview}
+	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+		<div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-white shadow-xl">
+			<div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+				<h2 class="text-lg font-semibold text-slate-900">Preview del recordatorio</h2>
+				<button
+					type="button"
+					class="text-slate-400 hover:text-slate-700"
+					onclick={() => (preview = null)}
+					aria-label="Cerrar"
+				>
+					✕
+				</button>
+			</div>
+			<div class="space-y-3 px-5 py-4 text-sm text-slate-700">
+				<p>
+					Se enviará a <strong>{preview.clienteCorreo}</strong> (
+					{preview.clienteNombre}).
+				</p>
+				<div class="rounded-md border border-slate-200 bg-slate-50 p-4">
+					<p class="font-semibold text-slate-900">Recordatorio de pago</p>
+					<p class="mt-2">Estimado/a <strong>{preview.clienteNombre}</strong>,</p>
+					<p class="mt-1">
+						Le recordamos el saldo pendiente de la cotización
+						<strong>{preview.numero}</strong> del {formatFecha(preview.fecha)}.
+					</p>
+					<p class="mt-3 text-lg font-bold text-amber-800">
+						{money(preview.saldoPendiente)}
+					</p>
+					{#if data.transferencia}
+						<div class="mt-3 border-t border-slate-200 pt-3 text-xs text-slate-600">
+							<p class="font-semibold text-slate-800">Datos para transferencia</p>
+							{#if data.transferencia.beneficiario}
+								<p>Beneficiario: {data.transferencia.beneficiario}</p>
+							{/if}
+							{#if data.transferencia.banco}
+								<p>Banco: {data.transferencia.banco}</p>
+							{/if}
+							{#if data.transferencia.clabe}
+								<p>CLABE: {data.transferencia.clabe}</p>
+							{/if}
+						</div>
+					{:else}
+						<p class="mt-3 text-xs text-slate-500">
+							Sin datos de transferencia configurados (opcional en Render:
+							DESPACHO_BANCO, DESPACHO_CLABE, DESPACHO_BENEFICIARIO).
+						</p>
+					{/if}
+				</div>
+				<p class="text-xs text-slate-500">Máximo 1 recordatorio por día al mismo cliente.</p>
+			</div>
+			<div class="flex justify-end gap-2 border-t border-slate-200 px-5 py-4">
+				<button
+					type="button"
+					class="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50"
+					onclick={() => (preview = null)}
+					disabled={enviando}
+				>
+					Cancelar
+				</button>
+				<form
+					method="POST"
+					action="?/enviarRecordatorio"
+					use:enhance={() => {
+						enviando = true;
+						return async ({ update }) => {
+							await update();
+						};
+					}}
+				>
+					<input type="hidden" name="cotizacionId" value={preview.id} />
+					<button
+						type="submit"
+						class="rounded-md bg-slate-900 px-3 py-1.5 text-sm text-white hover:bg-slate-800 disabled:opacity-60"
+						disabled={enviando}
+					>
+						{enviando ? 'Enviando…' : 'Confirmar envío'}
+					</button>
+				</form>
+			</div>
+		</div>
+	</div>
+{/if}

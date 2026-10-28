@@ -94,6 +94,14 @@
 	</div>
 
 	<div class="flex flex-wrap gap-2">
+		<a
+			href="/cotizaciones/{cot.id}/pdf"
+			target="_blank"
+			rel="noopener"
+			class="rounded-md border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-sm text-indigo-800 hover:bg-indigo-100"
+		>
+			Ver PDF
+		</a>
 		{#if cot.estado === 'BORRADOR'}
 			<a
 				href="/cotizaciones/{cot.id}/editar"

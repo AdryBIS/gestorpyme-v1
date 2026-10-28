@@ -3,6 +3,7 @@ import prisma from '#lib/prisma.js';
 import { sendEmail } from '#lib/email.js';
 import { templateRecordatorioPago } from '#lib/emailTemplates.js';
 import { nombreUsuarioActual, notaConAutor } from '#lib/auth/usuarioActual.js';
+import { datosDespacho, tieneDatosTransferencia } from '#lib/despacho.js';
 
 /** @param {import('@prisma/client').Decimal | number | string | null | undefined} value */
 function toNumber(value) {
@@ -14,6 +15,16 @@ function toNumber(value) {
 function diasDesde(desde) {
 	const ms = Date.now() - new Date(desde).getTime();
 	return Math.max(0, Math.floor(ms / (1000 * 60 * 60 * 24)));
+}
+
+function transferenciaPublica() {
+	const d = datosDespacho();
+	if (!tieneDatosTransferencia(d)) return null;
+	return {
+		banco: d.banco,
+		clabe: d.clabe,
+		beneficiario: d.beneficiario
+	};
 }
 
 export async function load({ depends }) {
@@ -50,7 +61,11 @@ export async function load({ depends }) {
 
 	const carteraPendiente = filas.reduce((acc, f) => acc + f.saldoPendiente, 0);
 
-	return { filas, carteraPendiente };
+	return {
+		filas,
+		carteraPendiente,
+		transferencia: transferenciaPublica()
+	};
 }
 
 export const actions = {
@@ -76,10 +91,29 @@ export const actions = {
 			return fail(400, { error: 'Esta cotización no tiene saldo pendiente' });
 		}
 
+		const inicioDia = new Date();
+		inicioDia.setHours(0, 0, 0, 0);
+
+		const yaEnviadoHoy = await prisma.historialCot.findFirst({
+			where: {
+				creadoEn: { gte: inicioDia },
+				nota: { contains: 'Recordatorio de pago' },
+				cotizacion: { clienteId: cotizacion.clienteId }
+			}
+		});
+
+		if (yaEnviadoHoy) {
+			return fail(400, {
+				error: `Ya se envió un recordatorio hoy a ${cotizacion.cliente.nombre}. Máximo 1 por día por cliente.`
+			});
+		}
+
+		const transferencia = transferenciaPublica();
 		const html = templateRecordatorioPago({
 			cliente: { nombre: cotizacion.cliente.nombre },
-			cotizacion: { numero: cotizacion.numero },
-			saldoPendiente
+			cotizacion: { numero: cotizacion.numero, fecha: cotizacion.fecha },
+			saldoPendiente,
+			transferencia
 		});
 
 		const { ok, error: emailError } = await sendEmail({

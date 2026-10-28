@@ -18,6 +18,6 @@ export default defineConfig({
 	],
 	ssr: {
 		// Evita fallos de build/SSR con el entry CJS de chart.js
-		noExternal: ['chart.js']
+		noExternal: ['chart.js', 'pdfkit']
 	}
 });
