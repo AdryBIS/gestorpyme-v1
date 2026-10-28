@@ -4,7 +4,7 @@
  */
 export function datosDespacho() {
 	return {
-		nombre: process.env.DESPACHO_NOMBRE || 'GestorPyme',
+		nombre: process.env.DESPACHO_NOMBRE || 'Norte Macha',
 		rfc: process.env.DESPACHO_RFC || '',
 		banco: process.env.DESPACHO_BANCO || '',
 		clabe: process.env.DESPACHO_CLABE || '',

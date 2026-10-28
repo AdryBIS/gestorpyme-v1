@@ -48,7 +48,10 @@ async function cargarLogo() {
 	const despacho = datosDespacho();
 	const candidatos = [
 		despacho.logoPath,
+		join(process.cwd(), 'static', 'logo-despacho.jpg'),
+		join(process.cwd(), 'static', 'logo-despacho.jpeg'),
 		join(process.cwd(), 'static', 'logo-despacho.png'),
+		join(process.cwd(), 'logo-despacho.jpg'),
 		join(process.cwd(), 'logo-despacho.png')
 	].filter(Boolean);
 
@@ -120,20 +123,20 @@ export async function generarPdfCotizacion({ cotizacion, cliente, conceptos }) {
 			const headerTop = 50;
 			if (logo) {
 				try {
-					doc.image(logo, 50, headerTop, { fit: [64, 64] });
-					doc.fillColor('#312e81').fontSize(18).text(safe(despacho.nombre), 124, headerTop + 8, {
-						width: 400
+					doc.image(logo, 50, headerTop, { fit: [90, 90] });
+					doc.fillColor('#0f172a').fontSize(18).text(safe(despacho.nombre), 152, headerTop + 12, {
+						width: 380
 					});
 					doc.fillColor('#64748b').fontSize(10);
-					let infoY = headerTop + 32;
+					let infoY = headerTop + 38;
 					if (despacho.rfc) {
-						doc.text(safe(`RFC: ${despacho.rfc}`), 124, infoY);
+						doc.text(safe(`RFC: ${despacho.rfc}`), 152, infoY);
 						infoY += 14;
 					}
 					if (despacho.contactoEmail) {
-						doc.text(safe(despacho.contactoEmail), 124, infoY);
+						doc.text(safe(despacho.contactoEmail), 152, infoY);
 					}
-					doc.y = Math.max(doc.y, headerTop + 72);
+					doc.y = Math.max(doc.y, headerTop + 100);
 				} catch (err) {
 					console.warn('[pdf] Logo inválido, se usa marca de texto:', err?.message ?? err);
 					dibujarMarcaTexto(doc, despacho);
