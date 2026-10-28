@@ -78,6 +78,20 @@ export const actions = {
 			data: { activo: false }
 		});
 
-		throw redirect(303, '/clientes');
+		throw redirect(303, '/clientes?estado=inactivos');
+	},
+
+	reactivar: async ({ params }) => {
+		const cliente = await prisma.cliente.findUnique({ where: { id: params.id } });
+		if (!cliente) {
+			return fail(404, { error: 'Cliente no encontrado' });
+		}
+
+		await prisma.cliente.update({
+			where: { id: params.id },
+			data: { activo: true }
+		});
+
+		throw redirect(303, `/clientes/${params.id}`);
 	}
 };

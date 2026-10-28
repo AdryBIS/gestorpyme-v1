@@ -1,4 +1,7 @@
 <script>
+	import { enhance } from '$app/forms';
+	import { goto, invalidate } from '$app/navigation';
+	import { page } from '$app/state';
 	import ClienteFormModal from '#lib/components/ClienteFormModal.svelte';
 
 	let { data, form } = $props();
@@ -12,6 +15,8 @@
 	/** @type {Record<string, string>} */
 	let modalValues = $state({});
 	let flash = $state('');
+
+	const filtro = $derived(data.filtro ?? 'activos');
 
 	/** Filtrado reactivo por nombre / RFC / empresa */
 	const clientesFiltrados = $derived.by(() => {
@@ -36,6 +41,7 @@
 
 	$effect(() => {
 		busqueda;
+		filtro;
 		pagina = 1;
 	});
 
@@ -43,6 +49,7 @@
 		if (form?.success && form.flash) {
 			flash = form.flash;
 			showModal = false;
+			invalidate('app:clientes');
 			const t = setTimeout(() => {
 				flash = '';
 			}, 4000);
@@ -54,6 +61,14 @@
 			modalValues = form.values ?? modalValues;
 		}
 	});
+
+	/** @param {string} valor */
+	function cambiarFiltro(valor) {
+		const url = new URL(page.url);
+		if (valor === 'activos') url.searchParams.delete('estado');
+		else url.searchParams.set('estado', valor);
+		goto(url.pathname + url.search, { invalidateAll: true });
+	}
 
 	function abrirCrear() {
 		modalMode = 'crear';
@@ -95,6 +110,7 @@
 	function onModalSuccess(payload) {
 		if (payload?.flash) flash = payload.flash;
 		showModal = false;
+		invalidate('app:clientes');
 		const t = setTimeout(() => {
 			flash = '';
 		}, 4000);
@@ -105,7 +121,7 @@
 <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 	<div>
 		<h1 class="text-2xl font-semibold text-slate-900">Clientes</h1>
-		<p class="mt-1 text-sm text-slate-600">Administra tu cartera de clientes activos.</p>
+		<p class="mt-1 text-sm text-slate-600">Administra tu cartera. Los desactivados se pueden reactivar.</p>
 	</div>
 	<button
 		type="button"
@@ -124,13 +140,31 @@
 	</div>
 {/if}
 
-<div class="mb-4">
+{#if form?.errors?.rfc && form?.clienteInactivoId}
+	<div class="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+		{form.errors.rfc}
+		<a href="/clientes/{form.clienteInactivoId}" class="ml-1 font-medium underline">
+			Ir al cliente inactivo
+		</a>
+	</div>
+{/if}
+
+<div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
 	<input
 		type="search"
 		bind:value={busqueda}
 		placeholder="Buscar por nombre, RFC o empresa…"
 		class="w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
 	/>
+	<select
+		class="rounded-md border border-slate-300 px-3 py-2 text-sm"
+		value={filtro}
+		onchange={(e) => cambiarFiltro(/** @type {HTMLSelectElement} */ (e.currentTarget).value)}
+	>
+		<option value="activos">Activos</option>
+		<option value="inactivos">Inactivos</option>
+		<option value="todos">Todos</option>
+	</select>
 </div>
 
 <div class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
@@ -142,19 +176,29 @@
 					<th class="px-4 py-3">Empresa</th>
 					<th class="px-4 py-3">RFC</th>
 					<th class="px-4 py-3">Correo</th>
-					<th class="px-4 py-3">Teléfono</th>
+					<th class="px-4 py-3">Estado</th>
 					<th class="px-4 py-3">Alta</th>
 					<th class="px-4 py-3 text-right">Acciones</th>
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-slate-100">
 				{#each clientesPagina as cliente (cliente.id)}
-					<tr class="hover:bg-slate-50">
+					<tr class="hover:bg-slate-50 {!cliente.activo ? 'bg-slate-50/80' : ''}">
 						<td class="px-4 py-3 font-medium text-slate-900">{cliente.nombre}</td>
 						<td class="px-4 py-3 text-slate-600">{cliente.empresa || '—'}</td>
 						<td class="px-4 py-3 font-mono text-xs text-slate-600">{cliente.rfc || '—'}</td>
 						<td class="px-4 py-3 text-slate-600">{cliente.correo}</td>
-						<td class="px-4 py-3 text-slate-600">{cliente.telefono || '—'}</td>
+						<td class="px-4 py-3">
+							{#if cliente.activo}
+								<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+									Activo
+								</span>
+							{:else}
+								<span class="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+									Inactivo
+								</span>
+							{/if}
+						</td>
 						<td class="px-4 py-3 text-slate-600">{formatFecha(cliente.creadoEn)}</td>
 						<td class="px-4 py-3">
 							<div class="flex justify-end gap-2">
@@ -164,20 +208,32 @@
 								>
 									Ver
 								</a>
-								<button
-									type="button"
-									onclick={() => abrirEditar(cliente)}
-									class="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50"
-								>
-									Editar
-								</button>
+								{#if cliente.activo}
+									<button
+										type="button"
+										onclick={() => abrirEditar(cliente)}
+										class="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50"
+									>
+										Editar
+									</button>
+								{:else}
+									<form method="POST" action="?/reactivar" use:enhance>
+										<input type="hidden" name="id" value={cliente.id} />
+										<button
+											type="submit"
+											class="rounded border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs text-emerald-800 hover:bg-emerald-100"
+										>
+											Reactivar
+										</button>
+									</form>
+								{/if}
 							</div>
 						</td>
 					</tr>
 				{:else}
 					<tr>
 						<td colspan="7" class="px-4 py-8 text-center text-slate-500">
-							No hay clientes que coincidan con la búsqueda.
+							No hay clientes que coincidan con el filtro o la búsqueda.
 						</td>
 					</tr>
 				{/each}

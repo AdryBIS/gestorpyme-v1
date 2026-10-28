@@ -2,15 +2,21 @@ import { fail } from '@sveltejs/kit';
 import prisma from '#lib/prisma.js';
 import { clienteSchema, parseClienteForm, zodErrorsToObject } from '#lib/validations/cliente.js';
 
-export async function load({ depends }) {
+export async function load({ depends, url }) {
 	depends('app:clientes');
 
+	const filtro = url.searchParams.get('estado') ?? 'activos';
+	/** @type {{ activo?: boolean }} */
+	const where =
+		filtro === 'inactivos' ? { activo: false } : filtro === 'todos' ? {} : { activo: true };
+
 	const clientes = await prisma.cliente.findMany({
-		where: { activo: true },
+		where,
 		orderBy: { creadoEn: 'desc' }
 	});
 
 	return {
+		filtro,
 		clientes: clientes.map((c) => ({
 			...c,
 			creadoEn: c.creadoEn.toISOString(),
@@ -33,10 +39,20 @@ export const actions = {
 			await prisma.cliente.create({ data: parsed.data });
 		} catch (err) {
 			if (err?.code === 'P2002') {
+				const rfc = parsed.data.rfc;
+				const inactivo =
+					rfc != null
+						? await prisma.cliente.findFirst({ where: { rfc, activo: false } })
+						: null;
 				return fail(400, {
 					action: 'crear',
-					errors: { rfc: 'Este RFC ya está registrado' },
-					values
+					errors: {
+						rfc: inactivo
+							? 'Este RFC pertenece a un cliente inactivo. Ábrelo y reactívalo.'
+							: 'Este RFC ya está registrado'
+					},
+					values,
+					clienteInactivoId: inactivo?.id ?? null
 				});
 			}
 			console.error('[clientes] crear', err);
@@ -110,6 +126,35 @@ export const actions = {
 			action: 'editar',
 			success: true,
 			flash: 'Cliente actualizado correctamente'
+		};
+	},
+
+	reactivar: async ({ request }) => {
+		const formData = await request.formData();
+		const id = String(formData.get('id') ?? '');
+
+		if (!id) {
+			return fail(400, { action: 'reactivar', error: 'Cliente no válido' });
+		}
+
+		const cliente = await prisma.cliente.findUnique({ where: { id } });
+		if (!cliente) {
+			return fail(404, { action: 'reactivar', error: 'Cliente no encontrado' });
+		}
+
+		if (cliente.activo) {
+			return { action: 'reactivar', success: true, flash: 'El cliente ya estaba activo' };
+		}
+
+		await prisma.cliente.update({
+			where: { id },
+			data: { activo: true }
+		});
+
+		return {
+			action: 'reactivar',
+			success: true,
+			flash: `Cliente "${cliente.nombre}" reactivado correctamente`
 		};
 	}
 };
