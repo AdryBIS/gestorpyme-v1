@@ -1,0 +1,195 @@
+import { error, fail } from '@sveltejs/kit';
+import prisma from '#lib/prisma.js';
+import { puedeTransicionar } from '#lib/cotizacion/estados.js';
+import { pagoSchema, zodErrorsToObject } from '#lib/validations/cotizacion.js';
+import { enviarCotizacionPorEmail } from '#lib/email/enviarCotizacion.js';
+
+/** @param {import('@prisma/client').Decimal | number | string | null | undefined} value */
+function toNumber(value) {
+	if (value == null) return 0;
+	return Number(value);
+}
+
+export async function load({ params, depends }) {
+	depends('app:cotizacion:' + params.id);
+
+	const cotizacion = await prisma.cotizacion.findUnique({
+		where: { id: params.id },
+		include: {
+			cliente: true,
+			conceptos: true,
+			pagos: { orderBy: { fecha: 'desc' } },
+			historial: { orderBy: { creadoEn: 'desc' } }
+		}
+	});
+
+	if (!cotizacion) throw error(404, 'Cotización no encontrada');
+
+	const total = toNumber(cotizacion.total);
+	const pagado = cotizacion.pagos.reduce((acc, p) => acc + toNumber(p.monto), 0);
+	const pendiente = Math.max(0, total - pagado);
+
+	return {
+		cotizacion: {
+			id: cotizacion.id,
+			numero: cotizacion.numero,
+			estado: cotizacion.estado,
+			fecha: cotizacion.fecha.toISOString(),
+			vencimiento: cotizacion.vencimiento ? cotizacion.vencimiento.toISOString() : null,
+			subtotal: toNumber(cotizacion.subtotal),
+			iva: toNumber(cotizacion.iva),
+			total,
+			notas: cotizacion.notas,
+			cliente: cotizacion.cliente
+				? {
+						id: cotizacion.cliente.id,
+						nombre: cotizacion.cliente.nombre,
+						empresa: cotizacion.cliente.empresa,
+						correo: cotizacion.cliente.correo,
+						telefono: cotizacion.cliente.telefono
+					}
+				: null,
+			conceptos: cotizacion.conceptos.map((c) => ({
+				id: c.id,
+				descripcion: c.descripcion,
+				cantidad: toNumber(c.cantidad),
+				precioUnitario: toNumber(c.precioUnitario),
+				subtotal: toNumber(c.subtotal)
+			})),
+			pagos: cotizacion.pagos.map((p) => ({
+				id: p.id,
+				monto: toNumber(p.monto),
+				fecha: p.fecha.toISOString(),
+				metodo: p.metodo,
+				referencia: p.referencia
+			})),
+			historial: cotizacion.historial.map((h) => ({
+				id: h.id,
+				estadoAnterior: h.estadoAnterior,
+				estadoNuevo: h.estadoNuevo,
+				nota: h.nota,
+				creadoEn: h.creadoEn.toISOString()
+			}))
+		},
+		resumenPagos: { pagado, pendiente, total }
+	};
+}
+
+export const actions = {
+	cambiarEstado: async ({ request, params }) => {
+		const formData = await request.formData();
+		const nuevoEstado = String(formData.get('estado') ?? '');
+		const nota = String(formData.get('nota') ?? '').trim() || null;
+
+		const cotizacion = await prisma.cotizacion.findUnique({
+			where: { id: params.id },
+			include: { cliente: true, conceptos: true }
+		});
+
+		if (!cotizacion) return fail(404, { error: 'Cotización no encontrada' });
+
+		if (!puedeTransicionar(cotizacion.estado, nuevoEstado)) {
+			return fail(400, {
+				error: `No se puede pasar de ${cotizacion.estado} a ${nuevoEstado}`
+			});
+		}
+
+		await prisma.$transaction(async (tx) => {
+			await tx.cotizacion.update({
+				where: { id: params.id },
+				data: { estado: /** @type {any} */ (nuevoEstado) }
+			});
+			await tx.historialCot.create({
+				data: {
+					cotizacionId: params.id,
+					estadoAnterior: cotizacion.estado,
+					estadoNuevo: /** @type {any} */ (nuevoEstado),
+					nota
+				}
+			});
+		});
+
+		if (nuevoEstado === 'ENVIADA' && cotizacion.cliente) {
+			await enviarCotizacionPorEmail({
+				clienteNombre: cotizacion.cliente.nombre,
+				clienteCorreo: cotizacion.cliente.correo,
+				numero: cotizacion.numero,
+				total: toNumber(cotizacion.total),
+				conceptos: cotizacion.conceptos.map((c) => ({
+					descripcion: c.descripcion,
+					cantidad: toNumber(c.cantidad),
+					precioUnitario: toNumber(c.precioUnitario),
+					subtotal: toNumber(c.subtotal)
+				}))
+			});
+		}
+
+		return { success: true, flash: `Estado actualizado a ${nuevoEstado}` };
+	},
+
+	registrarPago: async ({ request, params }) => {
+		const formData = await request.formData();
+		const values = {
+			monto: String(formData.get('monto') ?? ''),
+			fecha: String(formData.get('fecha') ?? ''),
+			metodo: String(formData.get('metodo') ?? ''),
+			referencia: String(formData.get('referencia') ?? '')
+		};
+
+		const parsed = pagoSchema.safeParse(values);
+		if (!parsed.success) {
+			return fail(400, {
+				action: 'registrarPago',
+				errors: zodErrorsToObject(parsed.error),
+				values
+			});
+		}
+
+		const cotizacion = await prisma.cotizacion.findUnique({
+			where: { id: params.id },
+			include: { pagos: true }
+		});
+		if (!cotizacion) return fail(404, { error: 'Cotización no encontrada' });
+
+		const pagado = cotizacion.pagos.reduce((acc, p) => acc + toNumber(p.monto), 0);
+		const pendiente = Math.max(0, toNumber(cotizacion.total) - pagado);
+
+		if (parsed.data.monto > pendiente + 0.001) {
+			return fail(400, {
+				action: 'registrarPago',
+				errors: { monto: `El monto no puede superar el pendiente (${pendiente.toFixed(2)})` },
+				values
+			});
+		}
+
+		await prisma.pago.create({
+			data: {
+				cotizacionId: params.id,
+				monto: parsed.data.monto,
+				fecha: new Date(parsed.data.fecha),
+				metodo: parsed.data.metodo,
+				referencia: parsed.data.referencia
+			}
+		});
+
+		const nuevoPagado = pagado + parsed.data.monto;
+		if (nuevoPagado >= toNumber(cotizacion.total) - 0.001 && cotizacion.estado === 'FACTURADA') {
+			await prisma.$transaction(async (tx) => {
+				await tx.cotizacion.update({
+					where: { id: params.id },
+					data: { estado: 'PAGADA' }
+				});
+				await tx.historialCot.create({
+					data: {
+						cotizacionId: params.id,
+						estadoAnterior: cotizacion.estado,
+						estadoNuevo: 'PAGADA',
+						nota: 'Marcada como pagada al completar pagos'
+					}
+				});
+			});
+		}
+
+		return { success: true, flash: 'Pago registrado correctamente' };
+	}
+};
