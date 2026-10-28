@@ -13,6 +13,10 @@ export const cotizacionSchema = z.object({
 		.string()
 		.optional()
 		.transform((v) => (v ? v : null)),
+	fechaInicioEstimada: z
+		.string()
+		.optional()
+		.transform((v) => (v ? v : null)),
 	notas: z
 		.string()
 		.trim()

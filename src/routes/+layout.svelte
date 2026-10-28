@@ -15,7 +15,10 @@
 		{ href: '/reportes/mes', label: 'Reportes' }
 	];
 
-	const isSignIn = $derived(page.url.pathname.startsWith('/sign-in'));
+	const isBareLayout = $derived(
+		page.url.pathname.startsWith('/sign-in') ||
+			page.url.pathname.startsWith('/ver-cotizacion')
+	);
 	const displayName = $derived(
 		data.user?.fullName ||
 			[data.user?.firstName, data.user?.lastName].filter(Boolean).join(' ') ||
@@ -32,7 +35,7 @@
 </svelte:head>
 
 <ClerkProvider {publishableKey}>
-	{#if isSignIn}
+	{#if isBareLayout}
 		{@render children()}
 	{:else}
 		<div class="flex min-h-screen bg-slate-100 text-slate-900">

@@ -9,7 +9,10 @@ export function datosDespacho() {
 		banco: process.env.DESPACHO_BANCO || '',
 		clabe: process.env.DESPACHO_CLABE || '',
 		beneficiario: process.env.DESPACHO_BENEFICIARIO || '',
-		contactoEmail: process.env.FROM_EMAIL || ''
+		contactoEmail: process.env.FROM_EMAIL || '',
+		/** Ruta absoluta o relativa a un PNG/JPEG local; también DESPACHO_LOGO_URL */
+		logoPath: process.env.DESPACHO_LOGO_PATH || '',
+		logoUrl: process.env.DESPACHO_LOGO_URL || ''
 	};
 }
 

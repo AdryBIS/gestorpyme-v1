@@ -8,6 +8,7 @@ import {
 	templateCotizacionAprobada
 } from '#lib/emailTemplates.js';
 import { nombreUsuarioActual, notaConAutor } from '#lib/auth/usuarioActual.js';
+import { urlVerCotizacion } from '#lib/cotizacion/enlacePublico.js';
 
 /** @param {import('@prisma/client').Decimal | number | string | null | undefined} value */
 function toNumber(value) {
@@ -52,6 +53,9 @@ export async function load({ params, depends }) {
 			estado: cotizacion.estado,
 			fecha: cotizacion.fecha.toISOString(),
 			vencimiento: cotizacion.vencimiento ? cotizacion.vencimiento.toISOString() : null,
+			fechaInicioEstimada: cotizacion.fechaInicioEstimada
+				? cotizacion.fechaInicioEstimada.toISOString()
+				: null,
 			subtotal: toNumber(cotizacion.subtotal),
 			iva: toNumber(cotizacion.iva),
 			total,
@@ -133,7 +137,8 @@ export const actions = {
 					notas: cotizacion.notas
 				},
 				conceptos,
-				contactoEmail: process.env.FROM_EMAIL || null
+				contactoEmail: process.env.FROM_EMAIL || null,
+				verUrl: urlVerCotizacion(cotizacion.id)
 			});
 
 			const { ok, error: emailError } = await sendEmail({
@@ -154,7 +159,8 @@ export const actions = {
 				cotizacion: {
 					numero: cotizacion.numero,
 					total: toNumber(cotizacion.total),
-					vencimiento: cotizacion.vencimiento
+					vencimiento: cotizacion.vencimiento,
+					fechaInicioEstimada: cotizacion.fechaInicioEstimada
 				},
 				contactoEmail: process.env.FROM_EMAIL || null
 			});

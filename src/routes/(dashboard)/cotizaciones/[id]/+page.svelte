@@ -162,6 +162,10 @@
 				<dd class="mt-1">{formatFechaCorta(cot.vencimiento)}</dd>
 			</div>
 			<div>
+				<dt class="text-xs font-medium tracking-wide text-slate-500 uppercase">Inicio estimado</dt>
+				<dd class="mt-1">{formatFechaCorta(cot.fechaInicioEstimada)}</dd>
+			</div>
+			<div>
 				<dt class="text-xs font-medium text-slate-500 uppercase">Correo cliente</dt>
 				<dd class="mt-1">{cot.cliente?.correo ?? '—'}</dd>
 			</div>

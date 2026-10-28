@@ -29,10 +29,17 @@ function esc(value) {
  *     precioUnitario: number,
  *     subtotal: number
  *   }>,
- *   contactoEmail?: string | null
+ *   contactoEmail?: string | null,
+ *   verUrl?: string | null
  * }} args
  */
-export function templateCotizacionEnviada({ cliente, cotizacion, conceptos, contactoEmail }) {
+export function templateCotizacionEnviada({
+	cliente,
+	cotizacion,
+	conceptos,
+	contactoEmail,
+	verUrl
+}) {
 	const filasConceptos = conceptos
 		.map(
 			(c) => `
@@ -85,20 +92,27 @@ export function templateCotizacionEnviada({ cliente, cotizacion, conceptos, cont
       </div>
       ${vencimientoHtml}
       ${notasHtml}
-      ${
-				contactoEmail
-					? `<div style="text-align:center;margin-top:28px;">
-        <a href="mailto:${esc(contactoEmail)}?subject=${esc(
-							`Respuesta a cotización ${cotizacion.numero}`
-						)}" style="display:inline-block;background:#4F46E5;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:bold;">
-          Responder / contactar al despacho
-        </a>
-      </div>`
-					: ''
-			}
+      <div style="text-align:center;margin-top:28px;">
+        ${
+					verUrl
+						? `<a href="${esc(verUrl)}" style="display:inline-block;background:#4F46E5;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:bold;margin:4px;">
+          Ver cotización
+        </a>`
+						: ''
+				}
+        ${
+					contactoEmail
+						? `<a href="mailto:${esc(contactoEmail)}?subject=${esc(
+								`Respuesta a cotización ${cotizacion.numero}`
+							)}" style="display:inline-block;background:#ffffff;color:#4F46E5;border:1px solid #4F46E5;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:bold;margin:4px;">
+          Contactar al despacho
+        </a>`
+						: ''
+				}
+      </div>
     </div>
     <div style="background:#f3f4f6;padding:20px 32px;font-size:12px;color:#9ca3af;text-align:center;">
-      <p style="margin:0;">El detalle de la cotización está en este correo. Para cualquier duda, contáctenos.</p>
+      <p style="margin:0;">Puede ver el detalle en línea o responder a este correo.</p>
     </div>
   </div>
 </body>

@@ -4,6 +4,7 @@ import { cotizacionSchema, zodErrorsToObject } from '#lib/validations/cotizacion
 import { sendEmail } from '#lib/email.js';
 import { templateCotizacionEnviada } from '#lib/emailTemplates.js';
 import { nombreUsuarioActual, notaConAutor } from '#lib/auth/usuarioActual.js';
+import { urlVerCotizacion } from '#lib/cotizacion/enlacePublico.js';
 
 const IVA_TASA = 0.16;
 
@@ -42,6 +43,9 @@ export async function load({ params }) {
 			clienteId: cotizacion.clienteId,
 			fecha: toDateInput(cotizacion.fecha),
 			vencimiento: cotizacion.vencimiento ? toDateInput(cotizacion.vencimiento) : '',
+			fechaInicioEstimada: cotizacion.fechaInicioEstimada
+				? toDateInput(cotizacion.fechaInicioEstimada)
+				: '',
 			notas: cotizacion.notas ?? '',
 			conceptos: cotizacion.conceptos.map((c) => ({
 				descripcion: c.descripcion,
@@ -72,6 +76,7 @@ export const actions = {
 		const clienteId = String(formData.get('clienteId') ?? '');
 		const fecha = String(formData.get('fecha') ?? '');
 		const vencimiento = String(formData.get('vencimiento') ?? '');
+		const fechaInicioEstimada = String(formData.get('fechaInicioEstimada') ?? '');
 		const notas = String(formData.get('notas') ?? '');
 		const autor = await nombreUsuarioActual(locals);
 
@@ -81,7 +86,7 @@ export const actions = {
 		} catch {
 			return fail(400, {
 				errors: { conceptos: 'Conceptos inválidos' },
-				values: { clienteId, fecha, vencimiento, notas, intent }
+				values: { clienteId, fecha, vencimiento, fechaInicioEstimada, notas, intent }
 			});
 		}
 
@@ -95,6 +100,7 @@ export const actions = {
 			clienteId,
 			fecha,
 			vencimiento,
+			fechaInicioEstimada,
 			notas,
 			conceptos,
 			intent: intent === 'enviar' ? 'enviar' : 'borrador'
@@ -103,7 +109,15 @@ export const actions = {
 		if (!parsed.success) {
 			return fail(400, {
 				errors: zodErrorsToObject(parsed.error),
-				values: { clienteId, fecha, vencimiento, notas, intent, conceptos }
+				values: {
+					clienteId,
+					fecha,
+					vencimiento,
+					fechaInicioEstimada,
+					notas,
+					intent,
+					conceptos
+				}
 			});
 		}
 
@@ -130,6 +144,9 @@ export const actions = {
 						estado,
 						fecha: new Date(data.fecha),
 						vencimiento: data.vencimiento ? new Date(data.vencimiento) : null,
+						fechaInicioEstimada: data.fechaInicioEstimada
+							? new Date(data.fechaInicioEstimada)
+							: null,
 						subtotal,
 						iva,
 						total,
@@ -172,7 +189,15 @@ export const actions = {
 			console.error('[cotizaciones] editar', err);
 			return fail(500, {
 				errors: { _form: 'No se pudo actualizar la cotización' },
-				values: { clienteId, fecha, vencimiento, notas, intent, conceptos }
+				values: {
+					clienteId,
+					fecha,
+					vencimiento,
+					fechaInicioEstimada,
+					notas,
+					intent,
+					conceptos
+				}
 			});
 		}
 
@@ -188,7 +213,8 @@ export const actions = {
 					notas: data.notas
 				},
 				conceptos: lineas,
-				contactoEmail: process.env.FROM_EMAIL || null
+				contactoEmail: process.env.FROM_EMAIL || null,
+				verUrl: urlVerCotizacion(cotizacion.id)
 			});
 
 			const { ok, error: emailError } = await sendEmail({

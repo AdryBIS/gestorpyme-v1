@@ -25,6 +25,7 @@ export async function GET({ params }) {
 				estado: cotizacion.estado,
 				fecha: cotizacion.fecha,
 				vencimiento: cotizacion.vencimiento,
+				fechaInicioEstimada: cotizacion.fechaInicioEstimada,
 				subtotal: toNumber(cotizacion.subtotal),
 				iva: toNumber(cotizacion.iva),
 				total: toNumber(cotizacion.total),

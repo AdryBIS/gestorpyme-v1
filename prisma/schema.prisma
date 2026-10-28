@@ -42,12 +42,13 @@ model Cotizacion {
 	clienteId     String
 	cliente       Cliente        @relation(fields: [clienteId], references: [id])
 	estado        EstadoCot      @default(BORRADOR)
-	fecha         DateTime       @default(now())
-	vencimiento   DateTime?
-	subtotal      Decimal        @db.Decimal(12, 2)
-	iva           Decimal        @db.Decimal(12, 2)
-	total         Decimal        @db.Decimal(12, 2)
-	notas         String?
+	fecha                DateTime  @default(now())
+	vencimiento          DateTime?
+	fechaInicioEstimada  DateTime?
+	subtotal             Decimal   @db.Decimal(12, 2)
+	iva                  Decimal   @db.Decimal(12, 2)
+	total                Decimal   @db.Decimal(12, 2)
+	notas                String?
 	conceptos     Concepto[]
 	pagos         Pago[]
 	historial     HistorialCot[]

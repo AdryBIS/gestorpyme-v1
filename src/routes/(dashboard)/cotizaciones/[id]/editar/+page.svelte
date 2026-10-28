@@ -10,6 +10,9 @@
 	let clienteId = $state(valores?.clienteId ?? cot.clienteId);
 	let fecha = $state(valores?.fecha ?? cot.fecha);
 	let vencimiento = $state(valores?.vencimiento ?? cot.vencimiento);
+	let fechaInicioEstimada = $state(
+		valores?.fechaInicioEstimada ?? cot.fechaInicioEstimada ?? ''
+	);
 	let notas = $state(valores?.notas ?? cot.notas);
 	/** @type {Array<{ descripcion: string, cantidad: number, precioUnitario: number }>} */
 	let conceptos = $state(
@@ -113,6 +116,20 @@
 					bind:value={vencimiento}
 					class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
 				/>
+			</div>
+
+			<div>
+				<label class="mb-1 block text-sm font-medium text-slate-700" for="fechaInicioEstimada">
+					Inicio estimado
+				</label>
+				<input
+					id="fechaInicioEstimada"
+					name="fechaInicioEstimada"
+					type="date"
+					bind:value={fechaInicioEstimada}
+					class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+				/>
+				<p class="mt-1 text-xs text-slate-500">Opcional · se usa en el correo de aprobación</p>
 			</div>
 
 			<div class="sm:col-span-2">

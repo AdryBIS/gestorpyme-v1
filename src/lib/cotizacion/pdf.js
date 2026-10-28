@@ -1,4 +1,6 @@
 import { createRequire } from 'node:module';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { datosDespacho } from '#lib/despacho.js';
 
 const require = createRequire(import.meta.url);
@@ -23,8 +25,8 @@ function money(n) {
  */
 function safe(value) {
 	return String(value ?? '')
-		.replace(/[\u2013\u2014\u2212]/g, '-') // en/em dash, minus
-		.replace(/[\u00A0\u202F\u2009]/g, ' ') // nbsp / narrow spaces
+		.replace(/[\u2013\u2014\u2212]/g, '-')
+		.replace(/[\u00A0\u202F\u2009]/g, ' ')
 		.replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]/g, '?');
 }
 
@@ -40,6 +42,37 @@ function fechaCorta(d) {
 }
 
 /**
+ * @returns {Promise<Buffer | null>}
+ */
+async function cargarLogo() {
+	const despacho = datosDespacho();
+	const candidatos = [
+		despacho.logoPath,
+		join(process.cwd(), 'static', 'logo-despacho.png'),
+		join(process.cwd(), 'logo-despacho.png')
+	].filter(Boolean);
+
+	for (const p of candidatos) {
+		try {
+			if (existsSync(p)) return readFileSync(p);
+		} catch {
+			/* ignore */
+		}
+	}
+
+	if (despacho.logoUrl) {
+		try {
+			const res = await fetch(despacho.logoUrl);
+			if (res.ok) return Buffer.from(await res.arrayBuffer());
+		} catch (err) {
+			console.warn('[pdf] No se pudo descargar logo:', err?.message ?? err);
+		}
+	}
+
+	return null;
+}
+
+/**
  * Genera un PDF de cotización en memoria (no se guarda en DB).
  *
  * @param {{
@@ -48,6 +81,7 @@ function fechaCorta(d) {
  *     estado: string,
  *     fecha: Date | string,
  *     vencimiento?: Date | string | null,
+ *     fechaInicioEstimada?: Date | string | null,
  *     subtotal: number,
  *     iva: number,
  *     total: number,
@@ -70,8 +104,9 @@ function fechaCorta(d) {
  * }} args
  * @returns {Promise<Buffer>}
  */
-export function generarPdfCotizacion({ cotizacion, cliente, conceptos }) {
+export async function generarPdfCotizacion({ cotizacion, cliente, conceptos }) {
 	const despacho = datosDespacho();
+	const logo = await cargarLogo();
 
 	return new Promise((resolve, reject) => {
 		try {
@@ -82,18 +117,41 @@ export function generarPdfCotizacion({ cotizacion, cliente, conceptos }) {
 			doc.on('end', () => resolve(Buffer.concat(chunks)));
 			doc.on('error', reject);
 
-			doc.fillColor('#312e81').fontSize(20).text(safe(despacho.nombre));
-			doc.fillColor('#64748b').fontSize(10);
-			if (despacho.rfc) doc.text(safe(`RFC: ${despacho.rfc}`));
-			if (despacho.contactoEmail) doc.text(safe(despacho.contactoEmail));
-			doc.moveDown(0.5);
+			const headerTop = 50;
+			if (logo) {
+				try {
+					doc.image(logo, 50, headerTop, { fit: [64, 64] });
+					doc.fillColor('#312e81').fontSize(18).text(safe(despacho.nombre), 124, headerTop + 8, {
+						width: 400
+					});
+					doc.fillColor('#64748b').fontSize(10);
+					let infoY = headerTop + 32;
+					if (despacho.rfc) {
+						doc.text(safe(`RFC: ${despacho.rfc}`), 124, infoY);
+						infoY += 14;
+					}
+					if (despacho.contactoEmail) {
+						doc.text(safe(despacho.contactoEmail), 124, infoY);
+					}
+					doc.y = Math.max(doc.y, headerTop + 72);
+				} catch (err) {
+					console.warn('[pdf] Logo inválido, se usa marca de texto:', err?.message ?? err);
+					dibujarMarcaTexto(doc, despacho);
+				}
+			} else {
+				dibujarMarcaTexto(doc, despacho);
+			}
 
+			doc.moveDown(0.8);
 			doc.fillColor('#0f172a').fontSize(16).text(safe(`Cotizacion ${cotizacion.numero}`));
 			doc.fillColor('#64748b').fontSize(10);
 			doc.text(safe(`Estado: ${cotizacion.estado}`));
 			doc.text(safe(`Fecha: ${fechaCorta(cotizacion.fecha)}`));
 			if (cotizacion.vencimiento) {
 				doc.text(safe(`Vigencia: ${fechaCorta(cotizacion.vencimiento)}`));
+			}
+			if (cotizacion.fechaInicioEstimada) {
+				doc.text(safe(`Inicio estimado: ${fechaCorta(cotizacion.fechaInicioEstimada)}`));
 			}
 			doc.moveDown();
 
@@ -157,4 +215,32 @@ export function generarPdfCotizacion({ cotizacion, cliente, conceptos }) {
 			reject(err);
 		}
 	});
+}
+
+/**
+ * @param {import('pdfkit')} doc
+ * @param {ReturnType<typeof datosDespacho>} despacho
+ */
+function dibujarMarcaTexto(doc, despacho) {
+	doc.roundedRect(50, 50, 48, 48, 8).fill('#4F46E5');
+	doc.fillColor('#ffffff').fontSize(16).font('Helvetica-Bold');
+	const iniciales = safe(despacho.nombre)
+		.split(/\s+/)
+		.filter(Boolean)
+		.slice(0, 2)
+		.map((w) => w[0]?.toUpperCase() ?? '')
+		.join('');
+	doc.text(iniciales || 'GP', 50, 66, { width: 48, align: 'center' });
+	doc.font('Helvetica');
+	doc.fillColor('#312e81').fontSize(18).text(safe(despacho.nombre), 110, 58, { width: 400 });
+	doc.fillColor('#64748b').fontSize(10);
+	let infoY = 82;
+	if (despacho.rfc) {
+		doc.text(safe(`RFC: ${despacho.rfc}`), 110, infoY);
+		infoY += 14;
+	}
+	if (despacho.contactoEmail) {
+		doc.text(safe(despacho.contactoEmail), 110, infoY);
+	}
+	doc.y = 110;
 }
