@@ -1,7 +1,7 @@
 ﻿import { createRequire } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { datosDespacho } from '#lib/despacho.js';
+import { datosDespacho, tieneDatosTransferencia } from '#lib/despacho.js';
 
 const require = createRequire(import.meta.url);
 /** @type {typeof import('pdfkit')} */
@@ -211,6 +211,23 @@ export async function generarPdfCotizacion({ cotizacion, cliente, conceptos }) {
 				doc.moveDown();
 				doc.fillColor('#0f172a').fontSize(11).text('Notas');
 				doc.fillColor('#475569').fontSize(9).text(safe(cotizacion.notas), { width: 500 });
+			}
+
+			if (tieneDatosTransferencia(despacho)) {
+				if (doc.y > 680) doc.addPage();
+				doc.moveDown(1.2);
+				doc.fillColor('#0f172a').fontSize(11).font('Helvetica-Bold').text('Datos para transferencia');
+				doc.font('Helvetica').fillColor('#334155').fontSize(10);
+				doc.moveDown(0.3);
+				if (despacho.beneficiario) {
+					doc.text(safe(`Beneficiario: ${despacho.beneficiario}`));
+				}
+				if (despacho.banco) {
+					doc.text(safe(`Banco: ${despacho.banco}`));
+				}
+				if (despacho.clabe) {
+					doc.text(safe(`CLABE: ${despacho.clabe}`));
+				}
 			}
 
 			doc.end();

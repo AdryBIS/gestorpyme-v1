@@ -12,8 +12,19 @@ export function datosDespacho() {
 		contactoEmail: process.env.FROM_EMAIL || '',
 		/** Ruta absoluta o relativa a un PNG/JPEG local; también DESPACHO_LOGO_URL */
 		logoPath: process.env.DESPACHO_LOGO_PATH || '',
-		logoUrl: process.env.DESPACHO_LOGO_URL || ''
+		logoUrl: process.env.DESPACHO_LOGO_URL || '',
+		appUrl: (process.env.PUBLIC_APP_URL || '').replace(/\/$/, '')
 	};
+}
+
+/**
+ * URL pública del logo para HTML de correos (clientes de mail no ven paths locales).
+ * @param {ReturnType<typeof datosDespacho>} [d]
+ */
+export function logoUrlPublica(d = datosDespacho()) {
+	if (d.logoUrl) return d.logoUrl;
+	if (d.appUrl) return `${d.appUrl}/logo-despacho.jpg`;
+	return '';
 }
 
 /**
