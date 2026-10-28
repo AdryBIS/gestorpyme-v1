@@ -1,18 +1,8 @@
 <script>
-	import { browser } from '$app/environment';
-	import { onMount } from 'svelte';
 	import { BADGE_ESTADO } from '#lib/cotizacion/estados.js';
+	import DashboardCharts from './DashboardCharts.svelte';
 
 	let { data } = $props();
-
-	/** @type {typeof import('./DashboardCharts.svelte').default | null} */
-	let Charts = $state(null);
-
-	onMount(async () => {
-		if (!browser) return;
-		const mod = await import('./DashboardCharts.svelte');
-		Charts = mod.default;
-	});
 
 	/** @param {number} n */
 	function money(n) {
@@ -81,13 +71,7 @@
 </div>
 
 <div class="mb-6 grid gap-4 lg:grid-cols-2">
-	{#if Charts}
-		<Charts ingresosPorMes={data.ingresosPorMes} cotsPorEstado={data.cotsPorEstado} />
-	{:else}
-		<section class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
-			<p class="text-sm text-slate-500">Cargando gráficas…</p>
-		</section>
-	{/if}
+	<DashboardCharts ingresosPorMes={data.ingresosPorMes} cotsPorEstado={data.cotsPorEstado} />
 </div>
 
 <div class="grid gap-4 lg:grid-cols-2">

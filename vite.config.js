@@ -15,5 +15,9 @@ export default defineConfig({
 			// Render.com es un servidor Node persistente: adapter-node genera build/index.js
 			adapter: adapter()
 		})
-	]
+	],
+	ssr: {
+		// Evita fallos de build/SSR con el entry CJS de chart.js
+		noExternal: ['chart.js']
+	}
 });

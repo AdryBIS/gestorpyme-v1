@@ -1,17 +1,5 @@
 <script>
-	import { Bar, Doughnut } from 'svelte-chartjs';
-	import {
-		Chart as ChartJS,
-		Title,
-		Tooltip,
-		Legend,
-		BarElement,
-		ArcElement,
-		CategoryScale,
-		LinearScale
-	} from 'chart.js';
-
-	ChartJS.register(Title, Tooltip, Legend, BarElement, ArcElement, CategoryScale, LinearScale);
+	import { onMount } from 'svelte';
 
 	/**
 	 * @typedef {{ label: string, total: number }} MesIngreso
@@ -20,6 +8,11 @@
 
 	/** @type {{ ingresosPorMes: MesIngreso[], cotsPorEstado: EstadoCount[] }} */
 	let { ingresosPorMes, cotsPorEstado } = $props();
+
+	/** @type {HTMLCanvasElement | undefined} */
+	let barCanvas = $state();
+	/** @type {HTMLCanvasElement | undefined} */
+	let doughnutCanvas = $state();
 
 	/** @param {number} n */
 	function money(n) {
@@ -35,78 +28,101 @@
 		PAGADA: '#14b8a6'
 	};
 
-	const barData = $derived({
-		labels: ingresosPorMes.map((m) => m.label),
-		datasets: [
-			{
-				label: 'Cobrado',
-				data: ingresosPorMes.map((m) => m.total),
-				backgroundColor: 'rgba(79, 70, 229, 0.75)',
-				borderColor: '#4F46E5',
-				borderWidth: 1,
-				borderRadius: 4
-			}
-		]
-	});
+	onMount(() => {
+		let barChart;
+		let doughnutChart;
+		let cancelled = false;
 
-	const doughnutData = $derived({
-		labels: cotsPorEstado.map((e) => e.estado),
-		datasets: [
-			{
-				data: cotsPorEstado.map((e) => e.count),
-				backgroundColor: cotsPorEstado.map(
-					(e) => COLORES_ESTADO[/** @type {keyof typeof COLORES_ESTADO} */ (e.estado)] ?? '#cbd5e1'
-				),
-				borderWidth: 2,
-				borderColor: '#ffffff'
-			}
-		]
-	});
+		(async () => {
+			const { Chart, registerables } = await import('chart.js');
+			if (cancelled || !barCanvas || !doughnutCanvas) return;
 
-	const barOptions = {
-		responsive: true,
-		maintainAspectRatio: false,
-		plugins: {
-			legend: { display: false },
-			tooltip: {
-				callbacks: {
-					/** @param {{ raw?: unknown }} ctx */
-					label: (ctx) => money(Number(ctx.raw ?? 0))
+			Chart.register(...registerables);
+
+			barChart = new Chart(barCanvas, {
+				type: 'bar',
+				data: {
+					labels: ingresosPorMes.map((m) => m.label),
+					datasets: [
+						{
+							label: 'Cobrado',
+							data: ingresosPorMes.map((m) => m.total),
+							backgroundColor: 'rgba(79, 70, 229, 0.75)',
+							borderColor: '#4F46E5',
+							borderWidth: 1,
+							borderRadius: 4
+						}
+					]
+				},
+				options: {
+					responsive: true,
+					maintainAspectRatio: false,
+					plugins: {
+						legend: { display: false },
+						tooltip: {
+							callbacks: {
+								label: (ctx) => money(Number(ctx.raw ?? 0))
+							}
+						}
+					},
+					scales: {
+						y: {
+							beginAtZero: true,
+							ticks: {
+								callback: (v) => money(Number(v))
+							}
+						}
+					}
 				}
-			}
-		},
-		scales: {
-			y: {
-				beginAtZero: true,
-				ticks: {
-					/** @param {string | number} v */
-					callback: (v) => money(Number(v))
-				}
-			}
-		}
-	};
+			});
 
-	const doughnutOptions = {
-		responsive: true,
-		maintainAspectRatio: false,
-		plugins: {
-			legend: { position: 'bottom' }
-		}
-	};
+			doughnutChart = new Chart(doughnutCanvas, {
+				type: 'doughnut',
+				data: {
+					labels: cotsPorEstado.map((e) => e.estado),
+					datasets: [
+						{
+							data: cotsPorEstado.map((e) => e.count),
+							backgroundColor: cotsPorEstado.map(
+								(e) =>
+									COLORES_ESTADO[/** @type {keyof typeof COLORES_ESTADO} */ (e.estado)] ??
+									'#cbd5e1'
+							),
+							borderWidth: 2,
+							borderColor: '#ffffff'
+						}
+					]
+				},
+				options: {
+					responsive: true,
+					maintainAspectRatio: false,
+					plugins: {
+						legend: { position: 'bottom' }
+					}
+				}
+			});
+		})();
+
+		return () => {
+			cancelled = true;
+			barChart?.destroy();
+			doughnutChart?.destroy();
+		};
+	});
 </script>
 
 <div class="contents">
 	<section class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
 		<h2 class="mb-4 text-lg font-semibold text-slate-900">Ingresos cobrados (últimos 6 meses)</h2>
 		<div class="h-64">
-			<Bar data={barData} options={barOptions} />
+			<canvas bind:this={barCanvas}></canvas>
 		</div>
 	</section>
 
 	<section class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
 		<h2 class="mb-4 text-lg font-semibold text-slate-900">Cotizaciones por estado</h2>
 		<div class="mx-auto h-64 max-w-sm">
-			<Doughnut data={doughnutData} options={doughnutOptions} />
+			<canvas bind:this={doughnutCanvas}></canvas>
 		</div>
 	</section>
 </div>
