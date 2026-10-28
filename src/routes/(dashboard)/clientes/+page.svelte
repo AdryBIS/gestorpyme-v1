@@ -116,12 +116,28 @@
 		}, 4000);
 		return () => clearTimeout(t);
 	}
+
+	/** @param {(typeof data.clientes)[number]} cliente */
+	function confirmarEliminar(event, cliente) {
+		const n = cliente.numCotizaciones ?? 0;
+		const extra =
+			n > 0 ? ` También se borrarán ${n} cotización(es) y sus pagos.` : '';
+		if (
+			!confirm(
+				`¿Eliminar definitivamente a "${cliente.nombre}"? Esta acción no se puede deshacer.${extra}`
+			)
+		) {
+			event.preventDefault();
+		}
+	}
 </script>
 
 <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 	<div>
 		<h1 class="text-2xl font-semibold text-brand-ink">Clientes</h1>
-		<p class="mt-1 text-sm text-slate-600">Administra tu cartera. Los desactivados se pueden reactivar.</p>
+		<p class="mt-1 text-sm text-slate-600">
+			Administra tu cartera. Puedes desactivar o eliminar clientes de forma definitiva.
+		</p>
 	</div>
 	<button
 		type="button"
@@ -138,6 +154,10 @@
 	>
 		{flash}
 	</div>
+{/if}
+
+{#if form?.error}
+	<div class="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{form.error}</div>
 {/if}
 
 {#if form?.errors?.rfc && form?.clienteInactivoId}
@@ -227,6 +247,20 @@
 										</button>
 									</form>
 								{/if}
+								<form
+									method="POST"
+									action="?/eliminar"
+									onsubmit={(e) => confirmarEliminar(e, cliente)}
+									use:enhance
+								>
+									<input type="hidden" name="id" value={cliente.id} />
+									<button
+										type="submit"
+										class="rounded border border-red-300 px-2 py-1 text-xs text-red-700 hover:bg-red-50"
+									>
+										Eliminar
+									</button>
+								</form>
 							</div>
 						</td>
 					</tr>

@@ -1,5 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import prisma from '#lib/prisma.js';
+import { eliminarClienteDefinitivo } from '#lib/clientes/eliminar.js';
 
 const ESTADOS_FACTURABLES = ['APROBADA', 'FACTURADA', 'PAGADA'];
 
@@ -93,5 +94,14 @@ export const actions = {
 		});
 
 		throw redirect(303, `/clientes/${params.id}`);
+	},
+
+	eliminar: async ({ params }) => {
+		const result = await eliminarClienteDefinitivo(params.id);
+		if (!result.ok) {
+			return fail(404, { error: result.error });
+		}
+
+		throw redirect(303, '/clientes');
 	}
 };

@@ -1,10 +1,11 @@
 ﻿<script>
 	import { enhance } from '$app/forms';
 
-	let { data } = $props();
+	let { data, form } = $props();
 
 	const cliente = $derived(data.cliente);
 	const kpis = $derived(data.kpis);
+	const numCotizaciones = $derived(cliente.cotizaciones?.length ?? 0);
 
 	/** @param {number} n */
 	function money(n) {
@@ -32,6 +33,20 @@
 			event.preventDefault();
 		}
 	}
+
+	function confirmarEliminar(event) {
+		const extra =
+			numCotizaciones > 0
+				? ` También se borrarán ${numCotizaciones} cotización(es) y sus pagos.`
+				: '';
+		if (
+			!confirm(
+				`¿Eliminar definitivamente a "${cliente.nombre}"? Esta acción no se puede deshacer.${extra}`
+			)
+		) {
+			event.preventDefault();
+		}
+	}
 </script>
 
 <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -43,31 +58,40 @@
 		</p>
 	</div>
 
-	{#if cliente.activo}
-		<form
-			method="POST"
-			action="?/desactivar"
-			onsubmit={confirmarDesactivar}
-			use:enhance
-		>
+	<div class="flex flex-wrap gap-2">
+		{#if cliente.activo}
+			<form method="POST" action="?/desactivar" onsubmit={confirmarDesactivar} use:enhance>
+				<button
+					type="submit"
+					class="rounded-md border border-amber-300 px-4 py-2 text-sm text-amber-800 hover:bg-amber-50"
+				>
+					Desactivar
+				</button>
+			</form>
+		{:else}
+			<form method="POST" action="?/reactivar" use:enhance>
+				<button
+					type="submit"
+					class="rounded-md border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-100"
+				>
+					Reactivar
+				</button>
+			</form>
+		{/if}
+		<form method="POST" action="?/eliminar" onsubmit={confirmarEliminar} use:enhance>
 			<button
 				type="submit"
-				class="rounded-md border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50"
+				class="rounded-md border border-red-300 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
 			>
-				Desactivar cliente
+				Eliminar
 			</button>
 		</form>
-	{:else}
-		<form method="POST" action="?/reactivar" use:enhance>
-			<button
-				type="submit"
-				class="rounded-md border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-100"
-			>
-				Reactivar cliente
-			</button>
-		</form>
-	{/if}
+	</div>
 </div>
+
+{#if form?.error}
+	<div class="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{form.error}</div>
+{/if}
 
 <div class="mb-6 grid gap-4 sm:grid-cols-3">
 	<div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
