@@ -2,7 +2,8 @@ import { fail, redirect } from '@sveltejs/kit';
 import prisma from '#lib/prisma.js';
 import { siguienteNumeroCotizacion } from '#lib/cotizacion/numero.js';
 import { cotizacionSchema, zodErrorsToObject } from '#lib/validations/cotizacion.js';
-import { enviarCotizacionPorEmail } from '#lib/email/enviarCotizacion.js';
+import { sendEmail } from '#lib/email.js';
+import { templateCotizacionEnviada } from '#lib/emailTemplates.js';
 
 const IVA_TASA = 0.16;
 
@@ -132,13 +133,39 @@ export const actions = {
 		}
 
 		if (estado === 'ENVIADA' && cotizacion.cliente) {
-			await enviarCotizacionPorEmail({
-				clienteNombre: cotizacion.cliente.nombre,
-				clienteCorreo: cotizacion.cliente.correo,
-				numero: cotizacion.numero,
-				total,
+			const html = templateCotizacionEnviada({
+				cliente: { nombre: cotizacion.cliente.nombre },
+				cotizacion: {
+					numero: cotizacion.numero,
+					subtotal,
+					iva,
+					total,
+					vencimiento: data.vencimiento || null,
+					notas: data.notas
+				},
 				conceptos: lineas
 			});
+
+			const { ok, error: emailError } = await sendEmail({
+				to: cotizacion.cliente.correo,
+				subject: `Cotización ${cotizacion.numero} — ${total} MXN`,
+				html
+			});
+
+			const notaCorreo = ok
+				? `Cotización enviada · Correo enviado a ${cotizacion.cliente.correo}`
+				: `Cotización enviada · Error al enviar correo: ${emailError}`;
+
+			const historial = await prisma.historialCot.findFirst({
+				where: { cotizacionId: cotizacion.id },
+				orderBy: { creadoEn: 'desc' }
+			});
+			if (historial) {
+				await prisma.historialCot.update({
+					where: { id: historial.id },
+					data: { nota: notaCorreo }
+				});
+			}
 		}
 
 		throw redirect(303, `/cotizaciones/${cotizacion.id}`);

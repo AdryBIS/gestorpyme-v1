@@ -2,7 +2,8 @@ import { error, fail } from '@sveltejs/kit';
 import prisma from '#lib/prisma.js';
 import { puedeTransicionar } from '#lib/cotizacion/estados.js';
 import { pagoSchema, zodErrorsToObject } from '#lib/validations/cotizacion.js';
-import { enviarCotizacionPorEmail } from '#lib/email/enviarCotizacion.js';
+import { sendEmail } from '#lib/email.js';
+import { templateCotizacionEnviada } from '#lib/emailTemplates.js';
 
 /** @param {import('@prisma/client').Decimal | number | string | null | undefined} value */
 function toNumber(value) {
@@ -105,6 +106,42 @@ export const actions = {
 			});
 		}
 
+		const estadoAnterior = cotizacion.estado;
+		let notaHistorial = nota;
+
+		if (nuevoEstado === 'ENVIADA' && cotizacion.cliente) {
+			const conceptos = cotizacion.conceptos.map((c) => ({
+				descripcion: c.descripcion,
+				cantidad: toNumber(c.cantidad),
+				precioUnitario: toNumber(c.precioUnitario),
+				subtotal: toNumber(c.subtotal)
+			}));
+
+			const html = templateCotizacionEnviada({
+				cliente: { nombre: cotizacion.cliente.nombre },
+				cotizacion: {
+					numero: cotizacion.numero,
+					subtotal: toNumber(cotizacion.subtotal),
+					iva: toNumber(cotizacion.iva),
+					total: toNumber(cotizacion.total),
+					vencimiento: cotizacion.vencimiento,
+					notas: cotizacion.notas
+				},
+				conceptos
+			});
+
+			const { ok, error: emailError } = await sendEmail({
+				to: cotizacion.cliente.correo,
+				subject: `Cotización ${cotizacion.numero} — ${toNumber(cotizacion.total)} MXN`,
+				html
+			});
+
+			const notaCorreo = ok
+				? `Correo enviado a ${cotizacion.cliente.correo}`
+				: `Error al enviar correo: ${emailError}`;
+			notaHistorial = nota ? `${nota} · ${notaCorreo}` : notaCorreo;
+		}
+
 		await prisma.$transaction(async (tx) => {
 			await tx.cotizacion.update({
 				where: { id: params.id },
@@ -113,27 +150,12 @@ export const actions = {
 			await tx.historialCot.create({
 				data: {
 					cotizacionId: params.id,
-					estadoAnterior: cotizacion.estado,
+					estadoAnterior,
 					estadoNuevo: /** @type {any} */ (nuevoEstado),
-					nota
+					nota: notaHistorial
 				}
 			});
 		});
-
-		if (nuevoEstado === 'ENVIADA' && cotizacion.cliente) {
-			await enviarCotizacionPorEmail({
-				clienteNombre: cotizacion.cliente.nombre,
-				clienteCorreo: cotizacion.cliente.correo,
-				numero: cotizacion.numero,
-				total: toNumber(cotizacion.total),
-				conceptos: cotizacion.conceptos.map((c) => ({
-					descripcion: c.descripcion,
-					cantidad: toNumber(c.cantidad),
-					precioUnitario: toNumber(c.precioUnitario),
-					subtotal: toNumber(c.subtotal)
-				}))
-			});
-		}
 
 		return { success: true, flash: `Estado actualizado a ${nuevoEstado}` };
 	},

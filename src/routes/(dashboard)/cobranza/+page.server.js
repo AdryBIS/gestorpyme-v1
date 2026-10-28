@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import prisma from '#lib/prisma.js';
-import { enviarRecordatorioCobranza } from '#lib/email/enviarRecordatorio.js';
+import { sendEmail } from '#lib/email.js';
+import { templateRecordatorioPago } from '#lib/emailTemplates.js';
 
 /** @param {import('@prisma/client').Decimal | number | string | null | undefined} value */
 function toNumber(value) {
@@ -73,22 +74,35 @@ export const actions = {
 			return fail(400, { error: 'Esta cotización no tiene saldo pendiente' });
 		}
 
-		const result = await enviarRecordatorioCobranza({
-			clienteNombre: cotizacion.cliente.nombre,
-			clienteCorreo: cotizacion.cliente.correo,
-			numero: cotizacion.numero,
-			saldoPendiente,
-			diasTranscurridos: diasDesde(cotizacion.fecha)
+		const html = templateRecordatorioPago({
+			cliente: { nombre: cotizacion.cliente.nombre },
+			cotizacion: { numero: cotizacion.numero },
+			saldoPendiente
 		});
 
-		if (!result.sent) {
+		const { ok, error: emailError } = await sendEmail({
+			to: cotizacion.cliente.correo,
+			subject: `Recordatorio de pago — ${cotizacion.numero}`,
+			html
+		});
+
+		if (!ok) {
 			return fail(400, {
 				error:
-					result.reason === 'missing_env'
+					emailError === 'missing_env'
 						? 'Configura RESEND_API_KEY y FROM_EMAIL para enviar recordatorios'
-						: `No se pudo enviar el correo (${result.reason})`
+						: `No se pudo enviar el correo (${emailError})`
 			});
 		}
+
+		await prisma.historialCot.create({
+			data: {
+				cotizacionId: cotizacion.id,
+				estadoAnterior: cotizacion.estado,
+				estadoNuevo: cotizacion.estado,
+				nota: `Recordatorio de pago enviado a ${cotizacion.cliente.correo}`
+			}
+		});
 
 		return {
 			success: true,
