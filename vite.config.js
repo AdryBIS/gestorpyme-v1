@@ -18,6 +18,7 @@ export default defineConfig({
 	],
 	ssr: {
 		// Evita fallos de build/SSR con el entry CJS de chart.js
-		noExternal: ['chart.js', 'pdfkit']
+		// pdfkit NO va aquí: necesita sus .afm desde node_modules en runtime
+		noExternal: ['chart.js']
 	}
 });
