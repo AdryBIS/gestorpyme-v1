@@ -1,6 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import prisma from '#lib/prisma.js';
-import { sendEmail } from '#lib/email.js';
+import { MSG_ERROR_CORREO, sendEmail } from '#lib/email.js';
 import { templateRecordatorioPago } from '#lib/emailTemplates.js';
 import { nombreUsuarioActual, notaConAutor } from '#lib/auth/usuarioActual.js';
 import { datosDespacho, tieneDatosTransferencia } from '#lib/despacho.js';
@@ -123,12 +123,8 @@ export const actions = {
 		});
 
 		if (!ok) {
-			return fail(400, {
-				error:
-					emailError === 'missing_env'
-						? 'Configura RESEND_API_KEY y FROM_EMAIL para enviar recordatorios'
-						: `No se pudo enviar el correo (${emailError})`
-			});
+			console.error('[cobranza] recordatorio falló:', emailError);
+			return fail(400, { error: MSG_ERROR_CORREO });
 		}
 
 		await prisma.historialCot.create({

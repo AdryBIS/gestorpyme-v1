@@ -1,6 +1,11 @@
 import { Resend } from 'resend';
 
 /**
+ * Mensaje seguro para UI / historial (sin detalles técnicos).
+ */
+export const MSG_ERROR_CORREO = 'Error al enviar correo';
+
+/**
  * Envía un correo transaccional con Resend.
  * Lee process.env (dotenv en local / Environment en Render).
  *

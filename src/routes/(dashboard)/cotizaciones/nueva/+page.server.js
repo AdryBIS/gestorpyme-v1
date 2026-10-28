@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import prisma from '#lib/prisma.js';
 import { siguienteNumeroCotizacion } from '#lib/cotizacion/numero.js';
 import { cotizacionSchema, zodErrorsToObject } from '#lib/validations/cotizacion.js';
-import { sendEmail } from '#lib/email.js';
+import { MSG_ERROR_CORREO, sendEmail } from '#lib/email.js';
 import { templateCotizacionEnviada } from '#lib/emailTemplates.js';
 import { nombreUsuarioActual, notaConAutor } from '#lib/auth/usuarioActual.js';
 import { urlVerCotizacion } from '#lib/cotizacion/enlacePublico.js';
@@ -172,21 +172,40 @@ export const actions = {
 				html
 			});
 
-			const notaCorreo = notaConAutor(
-				ok
-					? `Cotización enviada · Correo enviado a ${cotizacion.cliente.correo}`
-					: `Cotización enviada · Error al enviar correo: ${emailError}`,
-				autor
-			);
-
 			const historial = await prisma.historialCot.findFirst({
 				where: { cotizacionId: cotizacion.id },
 				orderBy: { creadoEn: 'desc' }
 			});
+
+			if (!ok) {
+				console.error('[cotizaciones] correo ENVIADA falló:', emailError);
+				await prisma.$transaction(async (tx) => {
+					await tx.cotizacion.update({
+						where: { id: cotizacion.id },
+						data: { estado: 'BORRADOR' }
+					});
+					if (historial) {
+						await tx.historialCot.update({
+							where: { id: historial.id },
+							data: {
+								estadoNuevo: 'BORRADOR',
+								nota: notaConAutor(MSG_ERROR_CORREO, autor)
+							}
+						});
+					}
+				});
+				throw redirect(303, `/cotizaciones/${cotizacion.id}?aviso=correo`);
+			}
+
 			if (historial) {
 				await prisma.historialCot.update({
 					where: { id: historial.id },
-					data: { nota: notaCorreo }
+					data: {
+						nota: notaConAutor(
+							`Correo enviado a ${cotizacion.cliente.correo}`,
+							autor
+						)
+					}
 				});
 			}
 		}

@@ -1,5 +1,6 @@
 ﻿<script>
 	import { enhance } from '$app/forms';
+	import ClienteCombobox from '#lib/components/ClienteCombobox.svelte';
 
 	let { data, form } = $props();
 
@@ -79,24 +80,12 @@
 		<h2 class="mb-4 text-lg font-semibold">Datos generales</h2>
 		<div class="grid gap-4 sm:grid-cols-2">
 			<div class="sm:col-span-2">
-				<label class="mb-1 block text-sm font-medium text-slate-700" for="clienteId">
-					Cliente <span class="text-red-500">*</span>
-				</label>
-				<select
-					id="clienteId"
-					name="clienteId"
+				<ClienteCombobox
+					clientes={data.clientes}
 					bind:value={clienteId}
 					required
-					class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-				>
-					<option value="">Selecciona un cliente</option>
-					{#each data.clientes as cli}
-						<option value={cli.id}>{cli.nombre}{cli.empresa ? ` — ${cli.empresa}` : ''}</option>
-					{/each}
-				</select>
-				{#if errores.clienteId}
-					<p class="mt-1 text-xs text-red-600">{errores.clienteId}</p>
-				{/if}
+					error={errores.clienteId ?? ''}
+				/>
 			</div>
 
 			<div>
@@ -177,15 +166,74 @@
 			<p class="mb-3 text-xs text-red-600">{errores.conceptos}</p>
 		{/if}
 
-		<div class="overflow-x-auto">
+		<!-- Móvil: cards apiladas -->
+		<div class="space-y-3 sm:hidden">
+			{#each conceptos as concepto, i}
+				<div class="rounded-md border border-slate-200 p-3">
+					<div class="mb-2 flex items-start justify-between gap-2">
+						<label class="text-xs font-medium text-slate-500" for="desc-m-{i}">Descripción</label>
+						<button
+							type="button"
+							onclick={() => quitarConcepto(i)}
+							class="text-slate-400 hover:text-red-600"
+							aria-label="Quitar"
+						>
+							✕
+						</button>
+					</div>
+					<input
+						id="desc-m-{i}"
+						bind:value={concepto.descripcion}
+						placeholder="Descripción"
+						class="mb-2 w-full rounded border border-slate-300 px-2 py-1.5 text-sm"
+					/>
+					{#if errores[`conceptos.${i}.descripcion`]}
+						<p class="mb-2 text-xs text-red-600">{errores[`conceptos.${i}.descripcion`]}</p>
+					{/if}
+					<div class="grid grid-cols-2 gap-2">
+						<div>
+							<label class="mb-1 block text-xs text-slate-500" for="cant-m-{i}">Cantidad</label>
+							<input
+								id="cant-m-{i}"
+								type="number"
+								min="1"
+								step="1"
+								bind:value={concepto.cantidad}
+								class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm"
+							/>
+							{#if errores[`conceptos.${i}.cantidad`]}
+								<p class="mt-1 text-xs text-red-600">{errores[`conceptos.${i}.cantidad`]}</p>
+							{/if}
+						</div>
+						<div>
+							<label class="mb-1 block text-xs text-slate-500" for="pu-m-{i}">P. unitario</label>
+							<input
+								id="pu-m-{i}"
+								type="number"
+								min="0"
+								step="0.01"
+								bind:value={concepto.precioUnitario}
+								class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm"
+							/>
+						</div>
+					</div>
+					<p class="mt-2 text-right text-sm font-medium">
+						Subtotal: {money(lineas[i]?.subtotal ?? 0)}
+					</p>
+				</div>
+			{/each}
+		</div>
+
+		<!-- Desktop: tabla -->
+		<div class="hidden overflow-x-auto sm:block">
 			<table class="min-w-full text-sm">
 				<thead class="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase">
 					<tr>
 						<th class="px-3 py-2">Descripción</th>
-						<th class="px-3 py-2 w-28">Cantidad</th>
-						<th class="px-3 py-2 w-36">P. unitario</th>
-						<th class="px-3 py-2 w-32 text-right">Subtotal</th>
-						<th class="px-3 py-2 w-16"></th>
+						<th class="w-28 px-3 py-2">Cantidad</th>
+						<th class="w-36 px-3 py-2">P. unitario</th>
+						<th class="w-32 px-3 py-2 text-right">Subtotal</th>
+						<th class="w-16 px-3 py-2"></th>
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-slate-100">

@@ -2,7 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 import prisma from '#lib/prisma.js';
 import { puedeTransicionar, puedeRegistrarPago } from '#lib/cotizacion/estados.js';
 import { pagoSchema, zodErrorsToObject } from '#lib/validations/cotizacion.js';
-import { sendEmail } from '#lib/email.js';
+import { MSG_ERROR_CORREO, sendEmail } from '#lib/email.js';
 import {
 	templateCotizacionEnviada,
 	templateCotizacionAprobada
@@ -27,7 +27,7 @@ async function sumaPagos(cotizacionId) {
 	return toNumber(agg._sum.monto);
 }
 
-export async function load({ params, depends }) {
+export async function load({ params, depends, url }) {
 	depends('app:cotizacion:' + params.id);
 
 	const cotizacion = await prisma.cotizacion.findUnique({
@@ -45,8 +45,10 @@ export async function load({ params, depends }) {
 	const total = toNumber(cotizacion.total);
 	const pagado = cotizacion.pagos.reduce((acc, p) => acc + toNumber(p.monto), 0);
 	const pendiente = Math.max(0, total - pagado);
+	const avisoCorreo = url.searchParams.get('aviso') === 'correo';
 
 	return {
+		avisoCorreo,
 		cotizacion: {
 			id: cotizacion.id,
 			numero: cotizacion.numero,
@@ -147,9 +149,12 @@ export const actions = {
 				html
 			});
 
-			const notaCorreo = ok
-				? `Correo enviado a ${cotizacion.cliente.correo}`
-				: `Error al enviar correo: ${emailError}`;
+			if (!ok) {
+				console.error('[cotizaciones] correo ENVIADA falló:', emailError);
+				return fail(400, { error: MSG_ERROR_CORREO });
+			}
+
+			const notaCorreo = `Correo enviado a ${cotizacion.cliente.correo}`;
 			notaHistorial = nota ? `${nota} · ${notaCorreo}` : notaCorreo;
 		}
 
@@ -171,9 +176,12 @@ export const actions = {
 				html
 			});
 
-			const notaCorreo = ok
-				? `Correo de aprobación enviado a ${cotizacion.cliente.correo}`
-				: `Error al enviar correo de aprobación: ${emailError}`;
+			if (!ok) {
+				console.error('[cotizaciones] correo APROBADA falló:', emailError);
+				return fail(400, { error: MSG_ERROR_CORREO });
+			}
+
+			const notaCorreo = `Correo de aprobación enviado a ${cotizacion.cliente.correo}`;
 			notaHistorial = nota ? `${nota} · ${notaCorreo}` : notaCorreo;
 		}
 

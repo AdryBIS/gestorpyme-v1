@@ -1,12 +1,12 @@
 ﻿<script>
 	import { enhance } from '$app/forms';
-	import { invalidate } from '$app/navigation';
+	import { goto, invalidate } from '$app/navigation';
+	import { page } from '$app/state';
 	import {
 		BADGE_ESTADO,
 		transicionesDesde,
 		puedeRegistrarPago
 	} from '#lib/cotizacion/estados.js';
-
 	let { data, form } = $props();
 
 	let showPago = $state(false);
@@ -14,6 +14,7 @@
 	/** @type {string | null} */
 	let pagoAEliminar = $state(null);
 	let flash = $state('');
+	let avisoError = $state('');
 
 	const cot = $derived(data.cotizacion);
 	const resumen = $derived(data.resumenPagos);
@@ -29,8 +30,17 @@
 	});
 
 	$effect(() => {
+		if (data.avisoCorreo) {
+			avisoError = 'Error al enviar correo';
+			const clean = page.url.pathname;
+			goto(clean, { replaceState: true, noScroll: true, keepFocus: true });
+		}
+	});
+
+	$effect(() => {
 		if (form?.success && form.flash) {
 			flash = form.flash;
+			avisoError = '';
 			showPago = false;
 			confirmDelete = false;
 			pagoAEliminar = null;
@@ -40,6 +50,9 @@
 		}
 		if (form?.action === 'registrarPago' && form.errors) {
 			showPago = true;
+		}
+		if (form?.error) {
+			avisoError = form.error;
 		}
 	});
 
@@ -150,8 +163,10 @@
 	</div>
 {/if}
 
-{#if form?.error}
-	<div class="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{form.error}</div>
+{#if avisoError || form?.error}
+	<div class="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+		{avisoError || form?.error}
+	</div>
 {/if}
 
 <div class="mb-6 grid gap-4 lg:grid-cols-3">
