@@ -21,7 +21,9 @@
 	const resumen = $derived(data.resumenPagos);
 	const siguientes = $derived(transicionesDesde(cot.estado));
 	const erroresPago = $derived(form?.action === 'registrarPago' ? (form.errors ?? {}) : {});
-	const puedeEliminarPagos = $derived(!estaLiquidada(cot.estado));
+	const puedeEliminarPagos = $derived(
+		['APROBADA', 'FACTURADA', 'PAGADA'].includes(cot.estado)
+	);
 	const puedePagar = $derived(puedeRegistrarPago(cot.estado) && resumen.pendiente > 0);
 
 	const colorPendiente = $derived.by(() => {
@@ -426,6 +428,9 @@
 			<h3 class="text-lg font-semibold text-slate-900">Eliminar pago</h3>
 			<p class="mt-2 text-sm text-slate-600">
 				¿Seguro que deseas eliminar este pago? Esta acción no se puede deshacer.
+				{#if estaLiquidada(cot.estado)}
+					Si queda saldo pendiente, la cotización volverá a APROBADA.
+				{/if}
 			</p>
 			<form
 				method="POST"
@@ -438,6 +443,7 @@
 							confirmDelete = false;
 							pagoAEliminar = null;
 							await invalidate('app:cotizacion:' + cot.id);
+							await invalidate('app:cobranza');
 						}
 					};
 				}}

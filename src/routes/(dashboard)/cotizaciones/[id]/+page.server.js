@@ -313,17 +313,17 @@ export const actions = {
 		};
 	},
 
-	eliminarPago: async ({ request, params }) => {
+	eliminarPago: async ({ request, params, locals }) => {
 		const formData = await request.formData();
 		const pagoId = String(formData.get('pagoId') ?? '');
 
 		const cotizacion = await prisma.cotizacion.findUnique({ where: { id: params.id } });
 		if (!cotizacion) return fail(404, { error: 'Cotización no encontrada' });
 
-		if (estaLiquidada(cotizacion.estado)) {
+		if (!['APROBADA', 'FACTURADA', 'PAGADA'].includes(cotizacion.estado)) {
 			return fail(400, {
 				action: 'eliminarPago',
-				error: 'No se pueden eliminar pagos de una cotización ya liquidada (FACTURADA)'
+				error: 'Solo se pueden eliminar pagos de cotizaciones APROBADA o FACTURADA'
 			});
 		}
 
@@ -339,9 +339,35 @@ export const actions = {
 		const nuevoPagado = await sumaPagos(params.id);
 		const saldoPendiente = Math.max(0, toNumber(cotizacion.total) - nuevoPagado);
 
+		let flash = 'Pago eliminado correctamente';
+
+		// Si estaba liquidada y vuelve a haber saldo → reabrir como APROBADA
+		if (estaLiquidada(cotizacion.estado) && saldoPendiente > 0.001) {
+			const autor = await nombreUsuarioActual(locals);
+			await prisma.$transaction(async (tx) => {
+				await tx.cotizacion.update({
+					where: { id: params.id },
+					data: { estado: 'APROBADA' }
+				});
+				await tx.historialCot.create({
+					data: {
+						cotizacionId: params.id,
+						estadoAnterior: cotizacion.estado,
+						estadoNuevo: 'APROBADA',
+						nota: notaConAutor(
+							'Reabierta a APROBADA tras eliminar un pago (saldo pendiente de nuevo)',
+							autor
+						)
+					}
+				});
+			});
+			flash =
+				'Pago eliminado. La cotización volvió a APROBADA porque hay saldo pendiente.';
+		}
+
 		return {
 			success: true,
-			flash: 'Pago eliminado correctamente',
+			flash,
 			saldoPendiente
 		};
 	}
