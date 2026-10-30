@@ -13,9 +13,14 @@ export async function load({ locals, url }) {
 		publicEnv.PUBLIC_CLERK_PUBLISHABLE_KEY || process.env.PUBLIC_CLERK_PUBLISHABLE_KEY || '';
 	const secretKey = privateEnv.CLERK_SECRET_KEY || process.env.CLERK_SECRET_KEY || '';
 
-	const isSignIn = url.pathname === '/sign-in' || url.pathname.startsWith('/sign-in/');
+	const isAuthPage =
+		url.pathname === '/sign-in' ||
+		url.pathname.startsWith('/sign-in/') ||
+		url.pathname === '/sign-up' ||
+		url.pathname.startsWith('/sign-up/') ||
+		url.pathname.startsWith('/ver-cotizacion');
 
-	if (!userId && !isSignIn) {
+	if (!userId && !isAuthPage) {
 		throw redirect(303, '/sign-in');
 	}
 

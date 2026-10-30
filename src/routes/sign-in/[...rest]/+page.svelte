@@ -24,8 +24,16 @@
 			</h1>
 			<p class="mt-1 text-sm text-brand-cyan">Gestión de cotizaciones y cobranza</p>
 		</div>
-		<div class="overflow-hidden rounded-xl border border-white/10 bg-white shadow-2xl shadow-brand-red/10">
-			<SignIn />
+		<div
+			class="overflow-hidden rounded-xl border border-white/10 bg-white shadow-2xl shadow-brand-red/10"
+		>
+			<SignIn
+				forceRedirectUrl="/dashboard"
+				fallbackRedirectUrl="/dashboard"
+				signUpUrl="/sign-up"
+				signUpForceRedirectUrl="/dashboard"
+				signUpFallbackRedirectUrl="/dashboard"
+			/>
 		</div>
 	</div>
 </div>

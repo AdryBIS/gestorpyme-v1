@@ -6,7 +6,7 @@ import { env as publicEnv } from '$env/dynamic/public';
 import { env as privateEnv } from '$env/dynamic/private';
 
 /** Rutas públicas que no requieren sesión */
-const PUBLIC_PATHS = ['/sign-in', '/ver-cotizacion'];
+const PUBLIC_PATHS = ['/sign-in', '/sign-up', '/ver-cotizacion'];
 
 function getClerkKeys() {
 	const publishableKey =

@@ -17,6 +17,7 @@
 
 	const isBareLayout = $derived(
 		page.url.pathname.startsWith('/sign-in') ||
+			page.url.pathname.startsWith('/sign-up') ||
 			page.url.pathname.startsWith('/ver-cotizacion')
 	);
 	const displayName = $derived(
