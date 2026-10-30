@@ -13,6 +13,35 @@
 		const mes = e.currentTarget.value;
 		goto(`/reportes/mes?mes=${mes}`);
 	}
+
+	function exportarCsv() {
+		const headers = [
+			'Cliente',
+			'Empresa',
+			'# Cotizaciones',
+			'Monto total',
+			'Monto cobrado',
+			'% del mes'
+		];
+		const rows = data.filas.map((f) => [
+			f.clienteNombre,
+			f.clienteEmpresa ?? '',
+			String(f.numCotizaciones),
+			f.montoTotal.toFixed(2),
+			f.montoCobrado.toFixed(2),
+			f.porcentaje.toFixed(1)
+		]);
+
+		const escape = (/** @type {string} */ v) => `"${String(v).replace(/"/g, '""')}"`;
+		const csv = [headers, ...rows].map((r) => r.map(escape).join(',')).join('\n');
+		const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = `reporte-${data.mes}.csv`;
+		a.click();
+		URL.revokeObjectURL(url);
+	}
 </script>
 
 <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -32,16 +61,14 @@
 				class="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
 			/>
 		</label>
-		<a
-			href="/reportes/mes/excel?mes={data.mes}"
-			class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50 {data.filas
-				.length === 0
-				? 'pointer-events-none opacity-40'
-				: ''}"
-			aria-disabled={data.filas.length === 0}
+		<button
+			type="button"
+			onclick={exportarCsv}
+			class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
+			disabled={data.filas.length === 0}
 		>
-			Exportar Excel
-		</a>
+			Exportar CSV
+		</button>
 	</div>
 </div>
 
