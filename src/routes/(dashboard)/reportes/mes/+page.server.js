@@ -1,4 +1,5 @@
 import prisma from '#lib/prisma.js';
+import { datosDespacho } from '#lib/despacho.js';
 
 /** @param {import('@prisma/client').Decimal | number | string | null | undefined} value */
 function toNumber(value) {
@@ -75,12 +76,19 @@ export async function load({ url }) {
 		}))
 		.sort((a, b) => b.montoTotal - a.montoTotal);
 
+	const despacho = datosDespacho();
+
 	return {
 		mes: valor,
 		mesLabel: label,
 		filas,
 		totalMes,
 		totalCobrado: filas.reduce((acc, f) => acc + f.montoCobrado, 0),
-		numCotizaciones: cotizaciones.length
+		numCotizaciones: cotizaciones.length,
+		despacho: {
+			nombre: despacho.nombre,
+			rfc: despacho.rfc,
+			contactoEmail: despacho.contactoEmail
+		}
 	};
 }
