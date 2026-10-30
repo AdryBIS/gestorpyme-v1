@@ -38,6 +38,7 @@
 		"@sveltejs/adapter-node": "^6.0.0",
 		"chart.js": "^4.6.1",
 		"dotenv": "^18.0.9",
+		"exceljs": "^4.4.0",
 		"pdfkit": "^0.20.2",
 		"prisma": "^6.19.3",
 		"resend": "^6.34.1",
