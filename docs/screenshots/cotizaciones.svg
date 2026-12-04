@@ -1,0 +1,32 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#ecfeff"/>
+  <rect x="30" y="30" width="900" height="480" rx="14" fill="#ffffff" stroke="#cffafe"/>
+  <text x="55" y="80" fill="#0f172a" font-family="Segoe UI, Arial" font-size="26" font-weight="700">Cotizaciones</text>
+  <text x="55" y="110" fill="#64748b" font-family="Segoe UI, Arial" font-size="13">Ciclo: borrador → enviada → aprobada → facturada</text>
+  <rect x="55" y="140" width="140" height="34" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="70" y="162" fill="#475569" font-family="Segoe UI, Arial" font-size="12">Estados ▾</text>
+  <rect x="210" y="140" width="180" height="34" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="225" y="162" fill="#475569" font-family="Segoe UI, Arial" font-size="12">Cliente ▾</text>
+  <rect x="720" y="140" width="180" height="34" rx="8" fill="#0f766e"/>
+  <text x="755" y="162" fill="#fff" font-family="Segoe UI, Arial" font-size="13" font-weight="600">+ Nueva cotización</text>
+  <rect x="55" y="200" width="845" height="270" rx="10" fill="#fff" stroke="#e2e8f0"/>
+  <rect x="55" y="200" width="845" height="44" fill="#f8fafc"/>
+  <text x="80" y="228" fill="#475569" font-family="Segoe UI, Arial" font-size="12" font-weight="700">NÚMERO</text>
+  <text x="250" y="228" fill="#475569" font-family="Segoe UI, Arial" font-size="12" font-weight="700">CLIENTE</text>
+  <text x="450" y="228" fill="#475569" font-family="Segoe UI, Arial" font-size="12" font-weight="700">ESTADO</text>
+  <text x="650" y="228" fill="#475569" font-family="Segoe UI, Arial" font-size="12" font-weight="700">TOTAL</text>
+  <text x="800" y="228" fill="#475569" font-family="Segoe UI, Arial" font-size="12" font-weight="700">FECHA</text>
+  <text x="80" y="280" fill="#0f766e" font-family="Segoe UI, Arial" font-size="14" font-weight="600">COT-2026-014</text>
+  <text x="250" y="280" fill="#0f172a" font-family="Segoe UI, Arial" font-size="14">Ana López</text>
+  <rect x="450" y="262" width="90" height="24" rx="12" fill="#d1fae5"/>
+  <text x="462" y="279" fill="#065f46" font-family="Segoe UI, Arial" font-size="11">APROBADA</text>
+  <text x="650" y="280" fill="#0f172a" font-family="Segoe UI, Arial" font-size="14" font-weight="600">$18,560.00</text>
+  <text x="800" y="280" fill="#64748b" font-family="Segoe UI, Arial" font-size="13">12 mar 2026</text>
+  <text x="80" y="330" fill="#0f766e" font-family="Segoe UI, Arial" font-size="14" font-weight="600">COT-2026-015</text>
+  <text x="250" y="330" fill="#0f172a" font-family="Segoe UI, Arial" font-size="14">Grupo Norte</text>
+  <rect x="450" y="312" width="90" height="24" rx="12" fill="#fef3c7"/>
+  <text x="468" y="329" fill="#92400e" font-family="Segoe UI, Arial" font-size="11">ENVIADA</text>
+  <text x="650" y="330" fill="#0f172a" font-family="Segoe UI, Arial" font-size="14" font-weight="600">$7,250.00</text>
+  <text x="800" y="330" fill="#64748b" font-family="Segoe UI, Arial" font-size="13">01 abr 2026</text>
+  <text x="55" y="510" fill="#64748b" font-family="Segoe UI, Arial" font-size="12">Mockup ilustrativo del módulo de cotizaciones</text>
+</svg>

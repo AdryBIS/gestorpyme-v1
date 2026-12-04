@@ -6,7 +6,7 @@
 
 	const cliente = $derived(data.cliente);
 	const kpis = $derived(data.kpis);
-	const numCotizaciones = $derived(cliente.cotizaciones?.length ?? 0);
+	const puedeEliminar = $derived(cliente.puedeEliminar !== false);
 
 	/** @param {number} n */
 	function money(n) {
@@ -36,13 +36,13 @@
 	}
 
 	function confirmarEliminar(event) {
-		const extra =
-			numCotizaciones > 0
-				? ` También se borrarán ${numCotizaciones} cotización(es) y sus pagos.`
-				: '';
+		if (!puedeEliminar) {
+			event.preventDefault();
+			return;
+		}
 		if (
 			!confirm(
-				`¿Eliminar definitivamente a "${cliente.nombre}"? Esta acción no se puede deshacer.${extra}`
+				`¿Eliminar definitivamente a "${cliente.nombre}"? Esta acción no se puede deshacer.`
 			)
 		) {
 			event.preventDefault();
@@ -79,14 +79,36 @@
 				</button>
 			</form>
 		{/if}
-		<form method="POST" action="?/eliminar" onsubmit={confirmarEliminar} use:enhance>
-			<button
-				type="submit"
-				class="rounded-md border border-red-300 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+		{#if puedeEliminar}
+			<form method="POST" action="?/eliminar" onsubmit={confirmarEliminar} use:enhance>
+				<button
+					type="submit"
+					class="rounded-md border border-red-300 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+				>
+					Eliminar
+				</button>
+			</form>
+		{:else}
+			<span
+				class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-500"
+				title="Este cliente ya tiene ventas. Solo se puede desactivar."
 			>
-				Eliminar
-			</button>
-		</form>
+				<svg
+					xmlns="http://www.w3.org/2000/svg"
+					viewBox="0 0 20 20"
+					fill="currentColor"
+					class="h-4 w-4"
+					aria-hidden="true"
+				>
+					<path
+						fill-rule="evenodd"
+						d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z"
+						clip-rule="evenodd"
+					/>
+				</svg>
+				Con ventas · no se elimina
+			</span>
+		{/if}
 	</div>
 </div>
 

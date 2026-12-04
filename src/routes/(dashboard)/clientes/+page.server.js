@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import prisma from '#lib/prisma.js';
 import {
+	ESTADOS_CON_VENTA,
 	eliminarClienteDefinitivo,
 	eliminarClientesDefinitivo
 } from '#lib/clientes/eliminar.js';
@@ -32,14 +33,22 @@ export async function load({ depends, url }) {
 	const clientes = await prisma.cliente.findMany({
 		where,
 		orderBy: { creadoEn: 'desc' },
-		include: { _count: { select: { cotizaciones: true } } }
+		include: {
+			_count: { select: { cotizaciones: true } },
+			cotizaciones: {
+				where: { estado: { in: [...ESTADOS_CON_VENTA] } },
+				select: { id: true }
+			}
+		}
 	});
 
 	return {
 		filtro,
-		clientes: clientes.map(({ _count, ...c }) => ({
+		clientes: clientes.map(({ _count, cotizaciones, ...c }) => ({
 			...c,
 			numCotizaciones: _count.cotizaciones,
+			numVentas: cotizaciones.length,
+			puedeEliminar: cotizaciones.length === 0,
 			creadoEn: c.creadoEn.toISOString(),
 			actualizadoEn: c.actualizadoEn.toISOString()
 		}))
@@ -170,6 +179,35 @@ export const actions = {
 		};
 	},
 
+	desactivar: async ({ request }) => {
+		const formData = await request.formData();
+		const id = String(formData.get('id') ?? '');
+
+		if (!id) {
+			return fail(400, { action: 'desactivar', error: 'Cliente no válido' });
+		}
+
+		const cliente = await prisma.cliente.findUnique({ where: { id } });
+		if (!cliente) {
+			return fail(404, { action: 'desactivar', error: 'Cliente no encontrado' });
+		}
+
+		if (!cliente.activo) {
+			return { action: 'desactivar', success: true, flash: 'El cliente ya estaba inactivo' };
+		}
+
+		await prisma.cliente.update({
+			where: { id },
+			data: { activo: false }
+		});
+
+		return {
+			action: 'desactivar',
+			success: true,
+			flash: `Cliente "${cliente.nombre}" desactivado. Ya no aparecerá en el listado activo.`
+		};
+	},
+
 	reactivar: async ({ request }) => {
 		const formData = await request.formData();
 		const id = String(formData.get('id') ?? '');
@@ -209,7 +247,7 @@ export const actions = {
 
 		const result = await eliminarClienteDefinitivo(id);
 		if (!result.ok) {
-			return fail(404, { action: 'eliminar', error: result.error });
+			return fail(400, { action: 'eliminar', error: result.error });
 		}
 
 		return {
@@ -232,11 +270,15 @@ export const actions = {
 			result.cotizaciones > 0
 				? ` (${result.cotizaciones} cotización(es) relacionadas)`
 				: '';
+		const omitidos =
+			result.omitidos > 0
+				? ` · ${result.omitidos} omitido(s) por tener ventas`
+				: '';
 
 		return {
 			action: 'eliminarVarios',
 			success: true,
-			flash: `${result.eliminados} cliente(s) eliminado(s)${cot}`
+			flash: `${result.eliminados} cliente(s) eliminado(s)${cot}${omitidos}`
 		};
 	}
 };

@@ -1,6 +1,9 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import prisma from '#lib/prisma.js';
-import { eliminarClienteDefinitivo } from '#lib/clientes/eliminar.js';
+import {
+	ESTADOS_CON_VENTA,
+	eliminarClienteDefinitivo
+} from '#lib/clientes/eliminar.js';
 
 const ESTADOS_FACTURABLES = ['APROBADA', 'FACTURADA', 'PAGADA'];
 
@@ -40,10 +43,15 @@ export async function load({ params }) {
 	}
 
 	const totalPendiente = Math.max(0, totalFacturado - totalCobrado);
+	const numVentas = cliente.cotizaciones.filter((cot) =>
+		ESTADOS_CON_VENTA.includes(/** @type {'APROBADA'|'FACTURADA'|'PAGADA'} */ (cot.estado))
+	).length;
 
 	return {
 		cliente: {
 			...cliente,
+			puedeEliminar: numVentas === 0,
+			numVentas,
 			creadoEn: cliente.creadoEn.toISOString(),
 			actualizadoEn: cliente.actualizadoEn.toISOString(),
 			cotizaciones: cliente.cotizaciones.map((cot) => ({

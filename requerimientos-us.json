@@ -1,0 +1,191 @@
+[
+  {
+    "id": "US-001",
+    "como": "desarrollador / alumno",
+    "quiero": "inicializar el proyecto Next.js 14 con TypeScript, Prisma, shadcn/ui y Clerk con un solo comando de Cursor",
+    "para": "pueda tener la base del proyecto lista en menos de 30 minutos sin configuración manual",
+    "prioridad": "🔴 Alta",
+    "esfuerzo": "M 2-4h",
+    "criterios": "✓ npm create svelte@latest gestorpyme corre sin errores\n✓ Prisma conecta a supabase \n✓ Tailwind CSS funcionando — una clase bg-indigo-600 aplica correctamente en un +page.svelte de prueba\n✓ Clerk configurado, ruta /api/auth/[...nextauth] responde"
+  },
+  {
+    "id": "US-002",
+    "como": "desarrollador / alumno",
+    "quiero": "configurar el deploy automático en Render.com conectando el repositorio de GitHub",
+    "para": "cada push a main despliegue la app en producción sin intervención manual",
+    "prioridad": "🔴 Alta",
+    "esfuerzo": "M 2-4h",
+    "criterios": "✓ El Web Service en Render buildea exitosamente (npm run build sin errores)\n✓ Variables de entorno configuradas en el panel de Render\n✓ La URL pública de Render carga la app correctamente\n✓ Un segundo push activa un nuevo deploy automáticamente"
+  },
+  {
+    "id": "US-003",
+    "como": "socio del despacho",
+    "quiero": "iniciar sesión en GestorPyme usando mi cuenta de Google",
+    "para": "no tenga que recordar otra contraseña y el acceso sea seguro desde el primer día",
+    "prioridad": "🔴 Alta",
+    "esfuerzo": "S 1-2h",
+    "criterios": "✓ Botón 'Iniciar sesión con Google' visible en la página raíz\n✓ Al hacer clic redirige a Google OAuth correctamente\n✓ Tras autenticarse, el usuario ve el dashboard y su nombre/foto de Google\n✓ Las rutas /dashboard, /clientes, /cotizaciones redirigen a /login si no hay sesión\n✓ 'Cerrar sesión' termina la sesión y regresa a /login"
+  },
+  {
+    "id": "US-004",
+    "como": "asistente administrativa",
+    "quiero": "ver la lista completa de clientes del despacho con búsqueda por nombre o RFC",
+    "para": "encuentre rápido al cliente que necesito sin scrollear toda la lista",
+    "prioridad": "🔴 Alta",
+    "esfuerzo": "M 2-4h",
+    "criterios": "✓ La ruta /clientes muestra una tabla con: nombre, empresa, RFC, teléfono, correo, fecha de alta\n✓ Campo de búsqueda filtra en tiempo real por nombre, empresa o RFC\n✓ La tabla pagina de 20 en 20 registros\n✓ Carga en menos de 1 segundo con 100 clientes en DB"
+  },
+  {
+    "id": "US-005",
+    "como": "asistente administrativa",
+    "quiero": "registrar un nuevo cliente con todos sus datos fiscales y de contacto",
+    "para": "el cliente quede en el sistema listo para asignarle cotizaciones desde el momento del alta",
+    "prioridad": "🔴 Alta",
+    "esfuerzo": "M 2-4h",
+    "criterios": "✓ Formulario con campos: nombre completo, empresa, RFC, correo, teléfono, dirección, notas internas\n✓ RFC valida formato mexicano (12 o 13 caracteres alfanuméricos)\n✓ Correo valida formato estándar\n✓ Al guardar, el cliente aparece inmediatamente en la lista\n✓ Se muestra toast de confirmación 'Cliente registrado exitosamente'"
+  },
+  {
+    "id": "US-006",
+    "como": "asistente administrativa",
+    "quiero": "editar los datos de un cliente existente cuando cambia su información",
+    "para": "el sistema siempre tenga los datos correctos y actualizados",
+    "prioridad": "🔴 Alta",
+    "esfuerzo": "S 1-2h",
+    "criterios": "✓ Botón 'Editar' en cada fila de la tabla de clientes\n✓ Los campos se pre-llenan con los datos actuales del cliente\n✓ Al guardar, los cambios se reflejan inmediatamente en la tabla\n✓ Se registra en DB la fecha de última modificación"
+  },
+  {
+    "id": "US-007",
+    "como": "socio director",
+    "quiero": "ver el perfil completo de un cliente con todo su historial de cotizaciones y pagos",
+    "para": "tenga contexto completo antes de una reunión o llamada con ese cliente",
+    "prioridad": "🔴 Alta",
+    "esfuerzo": "L 4-8h",
+    "criterios": "✓ Ruta /clientes/[id] muestra: datos del cliente + lista de sus cotizaciones + total facturado + total cobrado + saldo pendiente\n✓ Las cotizaciones del cliente son clickeables y llevan a /cotizaciones/[id]\n✓ Los montos se muestran en formato MXN ($1,234.56)\n✓ Si el cliente no tiene cotizaciones, muestra estado vacío con CTA para crear una"
+  },
+  {
+    "id": "US-008",
+    "como": "socio director",
+    "quiero": "desactivar un cliente sin borrar su historial cuando deja de ser cliente activo",
+    "para": "no perder el registro histórico pero sí poder filtrar por clientes activos solamente",
+    "prioridad": "🟡 Media",
+    "esfuerzo": "S 1-2h",
+    "criterios": "✓ Botón 'Desactivar' (no eliminar) en el perfil del cliente\n✓ Clientes inactivos siguen en DB pero no aparecen en listas por defecto\n✓ Toggle 'Mostrar inactivos' en /clientes para verlos cuando se necesite\n✓ No se puede crear cotización para un cliente inactivo"
+  },
+  {
+    "id": "US-009",
+    "como": "asistente administrativa",
+    "quiero": "crear una cotización para un cliente con múltiples conceptos de servicio y precios",
+    "para": "el cliente reciba un documento profesional con el desglose claro de lo que se le cobrará",
+    "prioridad": "🔴 Alta",
+    "esfuerzo": "XL >8h",
+    "criterios": "✓ Formulario en /cotizaciones/nueva: seleccionar cliente, fecha, fecha de vencimiento, número de cotización auto-generado\n✓ Sección de conceptos: agregar/quitar filas con (descripción, cantidad, precio unitario, subtotal auto-calculado)\n✓ Totales calculados automáticamente: subtotal, IVA 16%, total\n✓ Campo de notas adicionales (términos, condiciones)\n✓ Al guardar, la cotización queda en estado 'Borrador'\n✓ El número de cotización sigue el formato COT-2025-001 (año + consecutivo)"
+  },
+  {
+    "id": "US-010",
+    "como": "asistente administrativa",
+    "quiero": "cambiar el estado de una cotización a lo largo de su ciclo de vida",
+    "para": "el equipo sepa exactamente en qué paso está cada cotización sin preguntar",
+    "prioridad": "🔴 Alta",
+    "esfuerzo": "M 2-4h",
+    "criterios": "✓ Estados posibles: Borrador → Enviada → Aprobada → Rechazada → Facturada → Pagada\n✓ Botones de transición de estado visibles según el estado actual (no se puede saltar pasos)\n✓ Cada cambio de estado registra timestamp y usuario que lo hizo\n✓ Al pasar a 'Enviada', se dispara automáticamente el correo al cliente (US-017)\n✓ Una cotización 'Rechazada' o 'Pagada' no puede cambiar de estado"
+  },
+  {
+    "id": "US-011",
+    "como": "asistente administrativa",
+    "quiero": "buscar y filtrar cotizaciones por cliente, estado o rango de fechas",
+    "para": "encuentre rápido la cotización que el cliente me preguntó sin revisar todas",
+    "prioridad": "🔴 Alta",
+    "esfuerzo": "M 2-4h",
+    "criterios": "✓ /cotizaciones muestra tabla con: número, cliente, fecha, monto total, estado\n✓ Filtro por estado (multiselect)\n✓ Filtro por cliente (dropdown con búsqueda)\n✓ Filtro por rango de fechas (desde / hasta)\n✓ Badge de color por estado: azul=borrador, amarillo=enviada, verde=aprobada, rojo=rechazada, morado=facturada, gris=pagada"
+  },
+  {
+    "id": "US-012",
+    "como": "asistente administrativa",
+    "quiero": "editar una cotización en estado Borrador antes de enviarla al cliente",
+    "para": "pueda corregir errores o ajustar precios sin crear una cotización nueva",
+    "prioridad": "🔴 Alta",
+    "esfuerzo": "S 1-2h",
+    "criterios": "✓ Solo cotizaciones en estado 'Borrador' tienen botón 'Editar'\n✓ Cotizaciones en cualquier otro estado son de solo lectura\n✓ Al editar, se puede modificar cualquier campo incluyendo conceptos y precios\n✓ Los totales se recalculan automáticamente al cambiar conceptos"
+  },
+  {
+    "id": "US-013",
+    "como": "socio director",
+    "quiero": "ver el PDF de una cotización para revisión antes de enviarla o para archivo",
+    "para": "tenga el documento final tal como lo verá el cliente",
+    "prioridad": "🟡 Media",
+    "esfuerzo": "L 4-8h",
+    "criterios": "✓ Botón 'Ver PDF' / 'Descargar PDF' en cada cotización\n✓ El PDF incluye: logo del despacho, datos fiscales, datos del cliente, tabla de conceptos, totales, notas\n✓ Generado server-side con pdfkit o puppeteer — librerías de Node.js, sin dependencias de framework o puppeteer\n✓ El PDF se genera al vuelo (no se almacena en DB)"
+  },
+  {
+    "id": "US-014",
+    "como": "asistente administrativa",
+    "quiero": "registrar un pago parcial o total recibido de un cliente contra una cotización aprobada",
+    "para": "el sistema refleje en tiempo real cuánto se ha cobrado y cuánto falta por cobrar",
+    "prioridad": "🔴 Alta",
+    "esfuerzo": "L 4-8h",
+    "criterios": "✓ Botón 'Registrar pago' disponible en cotizaciones con estado Aprobada o Facturada\n✓ Formulario: monto del pago, fecha, método (transferencia / efectivo / cheque / tarjeta), referencia\n✓ Una cotización puede tener múltiples pagos parciales\n✓ El sistema calcula automáticamente: total pagado, saldo restante\n✓ Cuando el saldo restante llega a $0, la cotización cambia automáticamente a estado 'Pagada'\n✓ Se muestra historial de pagos en la vista de la cotización"
+  },
+  {
+    "id": "US-015",
+    "como": "socio director",
+    "quiero": "ver la lista de cotizaciones con saldo pendiente ordenadas por antigüedad",
+    "para": "priorizar el seguimiento de cobro con los clientes que llevan más tiempo sin pagar",
+    "prioridad": "🔴 Alta",
+    "esfuerzo": "M 2-4h",
+    "criterios": "✓ Vista /cobranza muestra solo cotizaciones Aprobadas o Facturadas con saldo > $0\n✓ Columnas: cliente, número de cotización, monto total, pagado, pendiente, días desde emisión\n✓ Ordenadas por días de antigüedad (mayor a menor) por defecto\n✓ Color de alerta: amarillo = 15-30 días, rojo = más de 30 días\n✓ Total de cartera vencida visible en el encabezado de la vista"
+  },
+  {
+    "id": "US-016",
+    "como": "asistente administrativa",
+    "quiero": "eliminar un pago registrado por error antes de que la cotización sea marcada como Pagada",
+    "para": "corregir errores de captura sin afectar el historial final",
+    "prioridad": "🟡 Media",
+    "esfuerzo": "S 1-2h",
+    "criterios": "✓ Cada pago en el historial tiene botón 'Eliminar' (solo si la cotización no está en estado Pagada)\n✓ Confirmación modal antes de eliminar ('¿Estás seguro? Esta acción no se puede deshacer')\n✓ Al eliminar, los totales de pagado/pendiente se recalculan inmediatamente"
+  },
+  {
+    "id": "US-017",
+    "como": "asistente administrativa",
+    "quiero": "que el sistema envíe automáticamente un correo al cliente cuando su cotización cambia a estado 'Enviada'",
+    "para": "el cliente reciba notificación profesional sin que yo tenga que redactar un correo manualmente",
+    "prioridad": "🔴 Alta",
+    "esfuerzo": "L 4-8h",
+    "criterios": "✓ Al cambiar estado a 'Enviada', se dispara POST a Resend API con template HTML\n✓ El correo contiene: saludo personalizado con nombre del cliente, número de cotización, monto total, resumen de conceptos, botón 'Ver cotización' (link al PDF o vista web), datos de contacto del despacho\n✓ El correo llega en menos de 60 segundos\n✓ Se ve correctamente en Gmail, Outlook y Apple Mail (mobile y desktop)\n✓ Si el envío falla, se registra el error y se muestra alerta en el sistema — la cotización sí cambia de estado"
+  },
+  {
+    "id": "US-018",
+    "como": "socio director",
+    "quiero": "que el cliente reciba un correo cuando su cotización es aprobada internamente",
+    "para": "el cliente sepa que su proyecto está en marcha sin que yo tenga que avisarle por WhatsApp",
+    "prioridad": "🟡 Media",
+    "esfuerzo": "M 2-4h",
+    "criterios": "✓ Correo disparado al cambiar estado a 'Aprobada'\n✓ Template diferente al de 'Enviada': tono más cálido, confirma el inicio del proyecto\n✓ Incluye fecha estimada de inicio si está capturada en la cotización\n✓ Usa el mismo sistema de Resend que US-017"
+  },
+  {
+    "id": "US-019",
+    "como": "socio director",
+    "quiero": "enviar manualmente un recordatorio de pago por correo a un cliente con saldo vencido",
+    "para": "hacer seguimiento de cobranza sin salir del sistema ni usar WhatsApp",
+    "prioridad": "🟡 Media",
+    "esfuerzo": "M 2-4h",
+    "criterios": "✓ Botón 'Enviar recordatorio' en la vista /cobranza por cada cotización con saldo pendiente\n✓ Modal de confirmación con preview del correo antes de enviar\n✓ El correo incluye: monto pendiente, fecha de la cotización, datos de transferencia del despacho\n✓ Se registra en historial de la cotización la fecha/hora del recordatorio enviado\n✓ No se puede enviar más de 1 recordatorio por día al mismo cliente"
+  },
+  {
+    "id": "US-020",
+    "como": "socio director",
+    "quiero": "ver un dashboard con los indicadores financieros clave del despacho al iniciar sesión",
+    "para": "tome decisiones informadas en menos de 30 segundos sin abrir ningún reporte adicional",
+    "prioridad": "🔴 Alta",
+    "esfuerzo": "XL >8h",
+    "criterios": "✓ Tarjetas KPI en la parte superior: Total facturado este mes | Total cobrado este mes | Cartera pendiente | Cotizaciones activas\n✓ Gráfica de barras: ingresos cobrados por mes (últimos 6 meses) — con Recharts\n✓ Gráfica de dona: distribución de cotizaciones por estado\n✓ Lista de las 5 cotizaciones más recientes con su estado\n✓ Lista de los 3 clientes con mayor saldo pendiente\n✓ Todos los datos se calculan en el servidor (Server Component) — sin fetch en el cliente\n✓ El dashboard carga en menos de 2 segundos"
+  },
+  {
+    "id": "US-021",
+    "como": "asistente administrativa",
+    "quiero": "ver un resumen de cotizaciones por cliente para el mes actual",
+    "para": "saber qué clientes generaron más trabajo y cuánto representa cada uno del total del mes",
+    "prioridad": "🟡 Media",
+    "esfuerzo": "M 2-4h",
+    "criterios": "✓ Vista /reportes/mes muestra tabla: cliente, # cotizaciones, monto total, monto cobrado, % del total del mes\n✓ Ordenable por monto total (mayor a menor)\n✓ Selector de mes/año para ver períodos anteriores\n✓ Botón exportar a CSV (los datos del mes seleccionado)"
+  }
+]
